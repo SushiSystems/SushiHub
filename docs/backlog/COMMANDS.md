@@ -4,6 +4,7 @@
 
 | ID | Pri | State | Title | Done when | Blocked by | Source | Opened |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| RW-71 | P1 | open | Make hub bump pin sushicore with a lower bound and drop the removed tool sync | hub bump sushicore <tag> writes sushicore>=<version>, passes check_sushicore_pin, and calls no sushicore.shared_tools |  | `cli/sushihub/services/bump.py` | 2026-11-29 |
 
 ## Known issues
 
