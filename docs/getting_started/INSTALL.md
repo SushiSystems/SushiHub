@@ -1,5 +1,7 @@
 # Install
 
+**Describes:** `install.sh`, `install.ps1`, `cli/install.py`
+
 ## One command
 
 On a fresh machine the installer puts Python and Git in place if they are missing, installs `hub`

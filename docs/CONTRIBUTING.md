@@ -1,5 +1,7 @@
 # Contributing
 
+**Describes:** `tools/hooks`
+
 ## Language
 
 Every artifact in this repository is written in English: code, comments, commit messages,

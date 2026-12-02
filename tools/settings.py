@@ -41,6 +41,7 @@ K_MODULE_MANIFEST = 'sushi-module.toml'
 K_MODULE_DEPENDENCY_FILE = 'cli/sushistack.deps.toml'
 K_MODULE_HEADINGS = ('## Standalone', '## With SushiHub')
 K_MODULE_WORKSPACE_READ = '\\bhub (?:install|add|link|doctor|status|pin)\\b|SUSHISTACK_HOME|\\.sushistack\\b|workspace\\.toml'
+K_DOCS_FOLLOW_SINCE = "72c9a2add8204296190431d4817d929b9665cee8"
 K_TRAILER_SINCE = "b7cdd771602ea681ee20be0a28507b2630d9737f"
 
 # The time limits of the testing skill.

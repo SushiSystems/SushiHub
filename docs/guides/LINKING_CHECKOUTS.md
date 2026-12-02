@@ -1,5 +1,7 @@
 # Linking checkouts that live elsewhere
 
+**Describes:** `cli/sushihub/services/links.py`
+
 A workspace does not have to hold its modules. If a module's checkout already exists somewhere
 else on the machine, register it instead of cloning a second copy:
 

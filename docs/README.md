@@ -12,7 +12,7 @@ rest: how to install, how the workspace is laid out, what is designed and what i
 | [`contract/`](../contract/README.md) | The JSON contract between `hub` and the desktop application: event shapes, the status payload and the command catalogue |
 | [`contract/sushi-account.md`](../contract/sushi-account.md) | The six Sushi Account endpoints `hub` calls and the device grant that walks between them |
 | [`gui/tests/fixtures/`](../gui/tests/fixtures/README.md) | Which fixtures are recorded from a live `hub` and which are written by hand |
-| [`tools/`](../tools/README.md) | The checkers, the license block writer and the argv recorder |
+| [`tools/`](../tools/README.md) | The settings the shared checkers read, the git hooks and the argv recorder |
 
 `sushicore`, the engine under `hub` and every module CLI, lives at
 `github.com/SushiSystems/SushiCore` and installs from PyPI. Its manual is `docs/README.md` there.

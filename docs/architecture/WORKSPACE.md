@@ -1,5 +1,7 @@
 # The workspace
 
+**Describes:** `cli/sushihub/config.py`, `cli/sushihub/services/presence.py`
+
 A SushiStack workspace is any directory `hub init` has marked, with module checkouts placed
 directly under its root and one shared dependency tree beside them. `hub` installs from PyPI and
 carries its own defaults and dependency manifests inside its package, so an empty folder is a

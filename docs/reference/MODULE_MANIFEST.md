@@ -1,5 +1,7 @@
 # `sushi-module.toml`
 
+**Describes:** `cli/sushihub/services/module_manifest.py`
+
 The file a module writes to say what it is. `hub` reads it from a checkout inside the workspace;
 when it is absent, `hub` falls back to its own catalog entry for a module it already knows. A
 checkout that carries one is recognised whether or not the catalog lists it.
