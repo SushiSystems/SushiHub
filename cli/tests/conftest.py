@@ -24,6 +24,7 @@ sys.path[:] = [p for p in sys.path if p and Path(p).resolve() != _REPO_ROOT]
 sys.modules.pop("sushicore", None)
 
 from sushicore.console_memory import RecordingConsole  # noqa: E402
+from sushicore.testing.size_timeouts import K_SIZE_TIMEOUTS  # noqa: E402
 
 from sushihub import console  # noqa: E402
 from sushihub.config import WORKSPACE_MARKER, Config  # noqa: E402
@@ -35,6 +36,15 @@ from sushihub.setup.dependency_source import (  # noqa: E402
 
 from .support import fake_account_server  # noqa: E402
 from .support.memory_keyring import DictBackend  # noqa: E402
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Gives each test the timeout of its size: 1 s small, 10 s medium, 120 s large."""
+    for item in items:
+        size = next((size for size in K_SIZE_TIMEOUTS if item.get_closest_marker(size.value)),
+                    None)
+        if size is not None:
+            item.add_marker(pytest.mark.timeout(K_SIZE_TIMEOUTS[size]))
 
 
 @pytest.fixture(autouse=True)

@@ -40,6 +40,7 @@ is the one listed.
 | keyring | `cli/sushihub/` | https://github.com/jaraco/keyring | `>=24` | 25.7.0 | MIT |
 | tomli | `cli/sushihub/`, Python below 3.11 | https://github.com/hukkin/tomli | `>=2.0` | 2.4.0 | MIT |
 | pytest | `cli/tests/`, test extra | https://github.com/pytest-dev/pytest | `>=7.0` | 9.1.1 | MIT |
+| pytest-timeout | `cli/tests/`, test extra | https://github.com/pytest-dev/pytest-timeout | `>=2.3` | 2.4.0 | MIT |
 | jsonschema | `cli/tests/`, test extra | https://github.com/python-jsonschema/jsonschema | `>=4.0` | 4.26.0 | MIT |
 | setuptools | build backend | https://github.com/pypa/setuptools | `>=61.0` | 82.0.1 | MIT |
 | sushicore | `cli/sushihub/` | https://github.com/SushiSystems/SushiCore | `[release]>=0.21.2` | its repository | Sushi Systems' own; see that repository's `LICENSE` and `NOTICE.md` |

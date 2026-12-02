@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-02 — tests: Gave each test the timeout of its size, 1 s small, 10 s medium and 120 s large, in pytest through pytest-timeout and in CTest per label (`cli/tests/conftest.py`).
 - 2026-12-02 — cli: Verified a release's `sushi-release.json` against the publisher's key in `release_key.toml` before placing it, and asked for sushicore's `release` extra (`cli/sushihub/services/releases.py`).
 - 2026-12-02 — tools: Required sushicore 0.21.2, moved the backlog's RW and KI entries to one table of B-<n> with an ID map, and put the agent block of the tooling between markers in `AGENTS.md` (`docs/backlog/ID_MAP.md`).
 - 2026-11-16 — tools: Took the shared tools from SushiCore v0.14.1, which leaves out its two own checkers and writes this repository's licence header, through `hub bump` (`tools/shared_tools.lock`).
