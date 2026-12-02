@@ -31,8 +31,7 @@ python -m pytest cli
 
 ## Status
 
-The CLI installs dependencies and manages checkouts; planned work is in
-[`docs/backlog/README.md`](docs/backlog/README.md).
+The CLI installs dependencies and manages checkouts; `hub backlog next` lists the planned work.
 
 ## Documentation
 
