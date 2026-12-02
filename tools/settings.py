@@ -2,10 +2,7 @@
 # SushiHub - https://github.com/SushiSystems/SushiHub
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Holds the settings of one repository that the shared checkers read.
-
-copy_shared_tools.py writes this file only when a repository has none, and never overwrites it.
-"""
+"""Holds the settings of one repository that the shared checkers read."""
 
 from __future__ import annotations
 
@@ -26,18 +23,6 @@ K_FOLDER_CEILING = 60
 K_CLOSED_GRACE_DAYS = 0
 K_ARCHIVE_UNTRACKED = True
 
-K_TEST_BUDGET: dict[str, int] = {
-    "small_test_s": 1,
-    "medium_test_s": 10,
-    "large_test_s": 120,
-    "small_program_s": 10,
-    "large_program_s": 600,
-    "default_run_s": 300,
-    "large_tier_s": 1800,
-    "cases_per_commit": 20,
-    "cases_per_fix": 5,
-    "second_program": 0,
-}
 K_TOOLING_PACKAGE = 'sushicore'
 K_TOOLING_MINIMUM_VERSION = '0.21.2'
 K_TOOLING_SIBLING_SOURCE = 'sushicore/source'
@@ -58,7 +43,7 @@ K_MODULE_HEADINGS = ('## Standalone', '## With SushiHub')
 K_MODULE_WORKSPACE_READ = '\\bhub (?:install|add|link|doctor|status|pin)\\b|SUSHISTACK_HOME|\\.sushistack\\b|workspace\\.toml'
 K_TRAILER_SINCE = "b7cdd771602ea681ee20be0a28507b2630d9737f"
 
-# The time limits of the testing skill, read by tools/testing/test_budget.py.
+# The time limits of the testing skill.
 K_TEST_TIMES: dict[str, float] = {
     "small_test_s": 0.1,
     "medium_test_s": 5,
