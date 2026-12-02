@@ -46,20 +46,17 @@ def run(step: str = "provision", dry_run: bool = False,
     # Consent for the Windows LLVM download precedes the progress spinner; see cli/README.md.
     if (not dry_run and step in ("install", "provision") and ctx.selection.install_acpp
             and ctx.cfg.is_windows):
-        from ..setup.toolchains import (
-            LLVM_WINDOWS_VERSION, _confirm_timeout, _find_windows_llvm,
-        )
-        if _find_windows_llvm() is None:
+        from sushicore.provision.llvm_plans.windows import find_windows_llvm
+        from sushicore.provision.toolchains.adaptivecpp import LLVM_WINDOWS_VERSION
+        if find_windows_llvm() is None:
             if assume_yes:
                 console.info("--yes: proceeding with the LLVM download without prompting.")
                 ctx.assume_acpp_llvm = True
             else:
-                ctx.assume_acpp_llvm = _confirm_timeout(
-                    f"[warn]AdaptiveCpp needs LLVM {LLVM_WINDOWS_VERSION} "
-                    "(a ~2-3 GB download) to build on Windows.[/warn]\n"
-                    "Install it now into the deps folder?",
-                    default=False,
-                )
+                console.warn(f"AdaptiveCpp needs LLVM {LLVM_WINDOWS_VERSION} "
+                             "(a ~2-3 GB download) to build on Windows.")
+                answer = console.prompt("Install it now into the deps folder? (y/N)", "n")
+                ctx.assume_acpp_llvm = answer.strip().lower() in ("y", "yes")
             if not ctx.assume_acpp_llvm:
                 console.info("Skipping the LLVM download. Re-run `hub install` to retry, "
                              "or `hub install --customize` and deselect AdaptiveCpp.")

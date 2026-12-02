@@ -23,7 +23,6 @@ from sushicore.provision.fragments import (  # noqa: F401
     IDependencySource,
     SHARED_OWNER,
     TomlDependencySource as _CoreSource,
-    _parse_manifest,
 )
 
 from .. import console as hub_console

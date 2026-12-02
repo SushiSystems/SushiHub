@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-02 — cli: Took sushicore's public provision names in place of its deprecated and underscore ones, and asked the Windows LLVM question through the hub console (`cli/sushihub/services/setup.py`).
 - 2026-12-02 — cli: Required Python 3.11, read TOML with the standard `tomllib` and dropped `tomli`; CI tests on 3.11 and 3.13 (`cli/pyproject.toml`).
 - 2026-12-02 — tests: Gave each test the timeout of its size, 1 s small, 10 s medium and 120 s large, in pytest through pytest-timeout and in CTest per label (`cli/tests/conftest.py`).
 - 2026-12-02 — cli: Verified a release's `sushi-release.json` against the publisher's key in `release_key.toml` before placing it, and asked for sushicore's `release` extra (`cli/sushihub/services/releases.py`).

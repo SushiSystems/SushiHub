@@ -10,6 +10,6 @@ from __future__ import annotations
 
 from sushicore.provision.gpu.adapter_builder import (  # noqa: F401
     AdapterBuilder,
-    CommandRunner,
-    SubprocessCommandRunner,
+    BuildStepExecutor,
+    SubprocessBuildStepExecutor,
 )
