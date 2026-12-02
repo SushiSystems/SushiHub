@@ -141,7 +141,10 @@ cannot be added with `hub add`. See [Linking checkouts](LINKING_CHECKOUTS.md) an
 private repository whether this machine's Git identity reaches it. If it does, the module is
 cloned like any other. If it does not, `hub` needs a Sushi Account session: with one it
 downloads the release, and without one it names both ways in and stops. `hub add sushiengine
---binary` goes straight to the release.
+--binary` goes straight to the release. `hub` installs a release only when its
+`sushi-release.json` carries the publisher's signature and every file matches it; any other
+release is refused with the reason, and the module directory is left as it was. See
+[Binary installs](../../cli/README.md#binary-installs).
 
 `hub login` opens the session. It prints a device code, opens the Sushi Account page in the
 browser, waits for you to approve it there, and stores the session in the operating system's

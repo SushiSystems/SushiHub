@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 import sushicore.profile
 from sushicore.console_memory import RecordingConsole
+from sushicore.release_manifest import K_FILE_NAME
 
 from sushihub.services import modules, presence, status_report
 from sushihub.services.identity import Account, ReleaseInfo
@@ -22,7 +23,7 @@ from sushihub.setup.pipeline import InstallContext
 
 from .conftest import MemorySource, dep
 from .support.console_text import printed
-from .support.release_files import binary_install
+from .support.release_files import binary_install, publisher_signer, seal_tree
 from .support.workspace_files import workspace_at
 
 
@@ -31,32 +32,31 @@ def checkout(path) -> None:
     (path / ".git").mkdir(parents=True)
 
 
-@pytest.mark.medium
-def test_a_manifest_under_the_name_sushicore_writes_is_read(tmp_path):
-    """read_release finds the manifest under the file name sushicore's profile names."""
-    (tmp_path / sushicore.profile.RELEASE_MANIFEST).write_text(
-        json.dumps({"product": "sushiengine", "version": "1.4.2", "platform": "windows-x64"}),
-        encoding="utf-8")
-    assert presence.read_release(tmp_path) == presence.Release(
-        "sushiengine", "1.4.2", "windows-x64")
-
-
 @pytest.mark.small
-def test_parse_release_reads_product_version_and_platform():
-    """The three fields of a manifest's text become a Release."""
-    text = json.dumps({"product": "sushiengine", "version": "1.4.2", "platform": "windows-x64"})
-    assert presence.parse_release(text) == presence.Release("sushiengine", "1.4.2", "windows-x64")
+def test_the_manifest_name_is_the_one_a_module_cli_finds_a_binary_root_by():
+    """sushicore's release manifest and its profile name one file."""
+    assert K_FILE_NAME == sushicore.profile.RELEASE_MANIFEST == "sushi-release.json"
+
+
+@pytest.mark.medium
+def test_read_release_reads_a_tree_seal_release_wrote(tmp_path):
+    """The product, version, platform and bundled versions come back as they were sealed."""
+    seal_tree(tmp_path, publisher_signer(), version="2.1.0", platform="linux-x64")
+    release = presence.read_release(tmp_path)
+    assert (release.product, release.version, release.platform, dict(release.bundled)) == (
+        "sushiengine", "2.1.0", "linux-x64", {"sushiruntime": "0.9.0"})
 
 
 @pytest.mark.medium
 @pytest.mark.parametrize("manifest", [
     None,
     "{ not json",
-    json.dumps({"product": "sushiengine"}),
-], ids=["no manifest", "not json", "a field missing"])
+    json.dumps({"format_version": 1, "product": "sushiengine"}),
+    json.dumps({"product": "sushiengine", "version": "1.4.2", "platform": "windows-x64"}),
+], ids=["no manifest", "not json", "a field missing", "no format version"])
 def test_read_release_is_none_for_an_invalid_release(tmp_path, manifest):
     if manifest is not None:
-        (tmp_path / presence.RELEASE_MANIFEST).write_text(manifest, encoding="utf-8")
+        (tmp_path / K_FILE_NAME).write_text(manifest, encoding="utf-8")
     assert presence.read_release(tmp_path) is None
 
 
@@ -119,7 +119,7 @@ def test_describe_names_the_version_of_a_binary_install(tmp_path):
 @pytest.mark.medium
 def test_describe_falls_back_to_the_bare_form_for_a_broken_manifest(tmp_path):
     (tmp_path / "sushiengine").mkdir()
-    (tmp_path / "sushiengine" / presence.RELEASE_MANIFEST).write_text(
+    (tmp_path / "sushiengine" / K_FILE_NAME).write_text(
         "{ not json", encoding="utf-8")
     assert presence.describe(tmp_path, "sushiengine", {}) == ("sushiengine", "binary")
 

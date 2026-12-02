@@ -163,11 +163,19 @@ Sushi Account session: with one it downloads the release, without one it names b
 open source and have one path; `--binary` on any of them is refused.
 
 The download is what `sushiweb` signed a URL for. `hub` streams it, refuses to unpack it when either
-the size or the sha256 differs from what Sushi Account declared, unpacks it into a directory beside
-`<workspace>/sushiengine`, and renames that over the module last, so a download that fails leaves
-the install that was there untouched. The release carries `sushi-release.json` at its top level:
-that file is what makes the directory a binary install, and `hub status` reads the version out of it
-("binary 1.4.2"). Beside it `hub` writes `sushi-licence.jwt`, the licence token Sushi Account issued,
+the size or the sha256 differs from what Sushi Account declared, and unpacks it into a directory beside
+`<workspace>/sushiengine`. The release carries `sushi-release.json` at its top level, in the format
+`sushicore.release_manifest` defines. `hub` then runs that package's `verify_release` over the
+unpacked tree and refuses the release, with the reason in the message, when the manifest is missing,
+carries no signature, carries a signature that is not the publisher's, or names a file the tree
+holds differently, leaves out or does not hold. Only a release that verifies is renamed over the
+module, so a refused or failed download leaves the install that was there untouched. The
+publisher's public key is `sushihub/release_key.toml`; a build whose file holds no key refuses
+every release with `this Hub build carries no release key, so it installs no release`.
+
+`sushi-release.json` is what makes the directory a binary install, and `hub status` reads the
+version out of it through `sushicore.release_manifest` ("binary 1.4.2"), without checking the
+signature again. Beside it `hub` writes `sushi-licence.jwt`, the licence token Sushi Account issued,
 which the engine reads at start-up and verifies offline against Sushi Account's JWKS. `hub` asks for
 that token before it downloads anything, so an account that holds no licence is refused with the
 workspace, and any earlier install, untouched.
@@ -246,7 +254,7 @@ named in its own install documentation.
 |---|---|---|
 | `<workspace>/.sushistack/` | `hub init` | Marks the workspace root; every `hub` and module CLI walks up to it. |
 | `<workspace>/.sushistack/workspace.toml` | `hub init`, `hub install`, `hub link` | Everything the workspace owns: its format version, the resolved toolchain paths for this machine, and the modules linked from outside the tree. |
-| `<workspace>/sushiengine/sushi-release.json` | the release | Product, version, platform and what the package bundles. Its presence is what makes the directory a binary install. |
+| `<workspace>/sushiengine/sushi-release.json` | the release | Format version, product, version, platform, the bundled library versions, the SHA-256 and size of every other file, and the publisher's Ed25519 signature; the format is `sushicore.release_manifest`'s. Its presence is what makes the directory a binary install. |
 | `<workspace>/sushiengine/sushi-licence.jwt` | `hub add`, `hub update` | The licence token the engine reads at start-up. Nothing but the token. |
 | `<workspace>/dependencies/` | `hub install`, `hub remove`, `hub migrate` | Toolchains, vcpkg, portable cmake and ninja, with a stamp per installed toolchain, and the data store `data/<sha256>/<file name>`. A link to the new directory after `hub migrate`. |
 | `<workspace>/dependencies.pre-migrate/` | `hub migrate` | What was left of the old tree, kept until `hub migrate --finalize`. |
@@ -257,8 +265,9 @@ named in its own install documentation.
 ## Where sushicore comes from
 
 `hub` imports `sushicore` for its console, its config schema, its workspace helpers, the provision
-pipeline, the `--describe` catalogue, `--version` and the entry point. It is an ordinary PyPI
-dependency (`sushicore>=0.10.12` in `pyproject.toml`), resolved by the same pipx install that
+pipeline, the `--describe` catalogue, `--version`, the entry point and the release manifest. It is
+an ordinary PyPI dependency (`sushicore[release]>=0.21.2` in `pyproject.toml`; the `release` extra
+brings `cryptography`, which checks the Ed25519 signature), resolved by the same pipx install that
 installs `hub`. It is not a module: `hub link sushicore <path>` is refused. To work on both, install
 your sushicore checkout editable into `hub`'s venv, as `../docs/guides/LINKING_CHECKOUTS.md` says.
 
@@ -421,21 +430,24 @@ The client never names a credential store. In production the `TokenStore` it tak
 
 ### `sushihub/services/ports.py` and `sushihub/services/memory/`
 
-`ports.py` declares the five ports a command reaches the outside through: the console, git, pipx,
-the Sushi Account client and the release host, carried together as one `Ports` value. `add`,
-`link`, `update`, `sync` and `init` in `modules`, `pin` in `pins`, `add` and `update` in `binary`,
+`ports.py` declares the six ports a command reaches the outside through: the console, git, pipx,
+the Sushi Account client, the release host and the release verifier, carried together as one
+`Ports` value. `add`, `link`, `update`, `sync` and `init` in `modules`, `pin` in `pins`, `add` and `update` in `binary`,
 the four commands of `session`, `run`, `rollback` and `finalize` in `migrate`, and
 `fetched_sources.clone_from_copy` take it as a `ports` argument; left out, it is `Ports.machine()`,
 so every caller that passes none behaves as before. `setup.steps.report_readiness` takes only the console, as `out`, and prints
 through the terminal's when it is left out. The machine adapters are
-`console`, `git_ops.ProcessGit`, `pipx.ProcessPipx`, `SushiAccount` and `releases.MachineHost`.
+`console`, `git_ops.ProcessGit`, `pipx.ProcessPipx`, `SushiAccount`, `releases.MachineHost` and
+`release_key.publisher_verifier`.
 
 `GitClient` also reads a tag: `tag_commit(repo, version)` answers the commit the tag points at.
 `pins.pin` asks it of `ports.git`, and `git_ops.ProcessGit` reads it with `git ls-remote`.
 
 `memory/` holds the in-memory adapters: `InMemoryGit`, `InMemoryPipx`, `InMemoryAccount` and
 `FixedHost`, with sushicore's `RecordingConsole` for the console. `memory_ports()` builds a `Ports`
-from them. None starts a process, opens a connection or prints.
+from them. None starts a process, opens a connection or prints. The verifier `memory_ports()` gives
+when none is passed is that of a build with no release key, so a test that installs a release
+passes the verifier of a key pair it generated.
 
 ### `sushihub/services/licence_file.py`
 
@@ -480,15 +492,30 @@ there asks this module, so the four forms are decided in one place and worded th
 everywhere. The layout rule it reads by is the workspace's own: a module named `sushiengine`
 lives at `<workspace>/sushiengine`, whether it was cloned or unpacked.
 
-`RELEASE_MANIFEST` has the same value as `sushicore.profile.RELEASE_MANIFEST`, which is how a
-module's own CLI finds a binary root. `tests/test_presence.py` pins the two together so neither
-can drift.
+The manifest's name and format are `sushicore.release_manifest`'s: `K_FILE_NAME` names the file,
+and `read_release` reads it with that package's `read_release_manifest`. `K_FILE_NAME` has the same
+value as `sushicore.profile.RELEASE_MANIFEST`, which is how a module's own CLI finds a binary root;
+`tests/test_presence.py` pins the two together so neither can drift. `read_release` does not
+verify the signature: `install_release` verified the tree before placing it, and the licence file
+`hub` writes beside the manifest afterwards is a file the manifest does not name, so a second
+`verify_release` over a placed install would refuse it.
 
 ### `sushihub/services/releases.py`
 
-Each of the four steps is a function of its own so a test can run it alone. The archive is
-unpacked into a temporary directory beside the module's own and moved over it last, so a
-download that fails leaves the install that was there untouched.
+Each of the five steps is a function of its own so a test can run it alone. The archive is
+unpacked into a temporary directory beside the module's own, verified there with
+`verify_release`, and moved over the module last, so a download that fails or a release that does
+not verify leaves the install that was there untouched. The verifier is a parameter, which the
+`verifier` port of `Ports` supplies; no flag turns the check off.
+
+### `sushihub/services/release_key.py`
+
+The publisher's Ed25519 public key is data, in `sushihub/release_key.toml` beside the catalog, so
+placing or rotating it is an edit to that file and nothing else. Its private half exists only as a
+secret of the release workflow that signs a release. `publisher_verifier` is the machine adapter of
+the `verifier` port; with the file's key empty it raises `ReleaseKeyError`, and `binary.install`
+asks for it after the licence and before the download, so a build without a key downloads
+nothing.
 
 `download`, `sha256_of` and `report_progress` are shared with the data packages, which pass the
 `headers` and `digest` arguments to name the client and to hash while writing.

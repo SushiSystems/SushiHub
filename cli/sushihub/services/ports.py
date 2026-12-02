@@ -2,10 +2,11 @@
 # SushiHub - https://github.com/SushiSystems/SushiHub
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Declares the five ports a `hub` command reaches the outside through, and their bundle.
+"""Declares the six ports a `hub` command reaches the outside through, and their bundle.
 
-The console, git, pipx, the Sushi Account client and the release host. Each machine adapter sits
-beside the code it wraps; the in-memory ones are in :mod:`sushihub.services.memory`.
+The console, git, pipx, the Sushi Account client, the release host and the release verifier.
+Each machine adapter sits beside the code it wraps; the in-memory ones are in
+:mod:`sushihub.services.memory`.
 """
 
 from __future__ import annotations
@@ -13,6 +14,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Protocol, Sequence
+
+from sushicore.release_manifest import ReleaseVerifier
 
 from .identity import Account, DeviceCode, LicenceToken, ReleaseInfo
 
@@ -162,7 +165,7 @@ class ReleaseHost(Protocol):
 
 @dataclass(frozen=True)
 class Ports:
-    """The five ports one command runs against.
+    """The six ports one command runs against.
 
     Attributes:
         console: Where the command prints.
@@ -170,6 +173,8 @@ class Ports:
         pipx: What runs pipx.
         account: Builds the Sushi Account client; called only when a command needs one.
         host: Names the platform a release is downloaded for.
+        verifier: Builds the checker of a release's signature; called only when a release is
+            installed, and raises when the build carries no key.
     """
 
     console: ConsolePort
@@ -177,10 +182,11 @@ class Ports:
     pipx: PipxClient
     account: Callable[[], AccountClient]
     host: ReleaseHost
+    verifier: Callable[[], ReleaseVerifier]
 
     @classmethod
     def machine(cls, console: ConsolePort | None = None) -> "Ports":
-        """Returns the ports of this machine: the terminal, git, pipx, Sushi Account, the host.
+        """Returns the ports of this machine: terminal, git, pipx, Sushi Account, host, key.
 
         Args:
             console: The console to print through; :mod:`sushihub.console` when None.
@@ -189,8 +195,10 @@ class Ports:
         from . import session
         from .git_ops import ProcessGit
         from .pipx import ProcessPipx
+        from .release_key import publisher_verifier
         from .releases import MachineHost
 
         return cls(console=console if console is not None else hub_console,
                    git=ProcessGit(), pipx=ProcessPipx(),
-                   account=lambda: session.client(), host=MachineHost())
+                   account=lambda: session.client(), host=MachineHost(),
+                   verifier=publisher_verifier)

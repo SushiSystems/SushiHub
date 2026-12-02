@@ -15,7 +15,7 @@ dependencies = [
     # objects to build the --describe contract. Typer no longer pins it, so it is
     # declared here rather than relied on transitively.
     "click>=8.0",
-    "sushicore>=0.21.2",
+    "sushicore[release]>=0.21.2",
     "typer>=0.12",
     "rich>=13.0",
     "keyring>=24",
@@ -38,7 +38,7 @@ include = ["sushihub*"]
 # no longer a checkout, so none of these can be read out of one.
 
 [tool.setuptools.package-data]
-sushihub = ["py.typed", "catalog.toml", "defaults.toml", "manifests/*.deps.toml"]
+sushihub = ["py.typed", "catalog.toml", "defaults.toml", "release_key.toml", "manifests/*.deps.toml"]
 
 [tool.pytest.ini_options]
 addopts = "--strict-markers"

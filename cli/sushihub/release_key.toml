@@ -1,0 +1,7 @@
+# The publisher's key: the one key whose signature `hub` accepts on a release manifest.
+#
+# Fields:
+#   public_key  the 32 raw bytes of the Ed25519 public key, in base64. Empty in a build that
+#               carries no key; such a build refuses every release.
+
+public_key = ""

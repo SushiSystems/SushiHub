@@ -11,17 +11,19 @@ cli/README.md, "Notes on the source".
 
 from __future__ import annotations
 
-import json
-from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 from typing import Mapping
 
+from sushicore.release_manifest import (
+    K_FILE_NAME,
+    ReleaseManifest,
+    ReleaseManifestError,
+    read_release_manifest,
+)
+
 from .catalog import CATALOG, Module
 from . import module_manifest
-
-#: The file a release carries at its root; the same name as sushicore.profile.RELEASE_MANIFEST.
-RELEASE_MANIFEST = "sushi-release.json"
 
 
 class Presence(str, Enum):
@@ -33,55 +35,26 @@ class Presence(str, Enum):
     ABSENT = "absent"
 
 
-@dataclass(frozen=True)
-class Release:
-    """What the release manifest says about an unpacked install."""
-
-    product: str
-    version: str
-    platform: str
-
-
-def read_release(root: Path) -> Release | None:
-    """Read the release manifest at *root*.
+def read_release(root: Path) -> ReleaseManifest | None:
+    """Read the release manifest of the install at *root* through sushicore's reader.
 
     Args:
         root: Directory a release was unpacked into.
 
     Returns:
-        The product, version and platform the manifest names, or None when the
-        file is absent, is not JSON, or leaves one of the three out. The
-        bundled versions and the signature are wave 5's; nothing reads them yet.
+        The manifest, or None when the file is absent or sushicore's reader refuses it. The
+        signature and the file digests are not checked here; ``install_release`` checked them
+        before the tree was placed.
     """
     try:
-        text = (root / RELEASE_MANIFEST).read_text(encoding="utf-8")
-    except OSError:
+        return read_release_manifest(root / K_FILE_NAME)
+    except ReleaseManifestError:
         return None
-    return parse_release(text)
-
-
-def parse_release(text: str) -> Release | None:
-    """Read a release manifest from its *text*.
-
-    Returns:
-        The product, version and platform it names, or None when *text* is not JSON or leaves one
-        of the three out.
-    """
-    try:
-        doc = json.loads(text)
-    except ValueError:
-        return None
-    if not isinstance(doc, dict):
-        return None
-    fields = {key: doc.get(key) for key in ("product", "version", "platform")}
-    if not all(isinstance(value, str) and value for value in fields.values()):
-        return None
-    return Release(**fields)
 
 
 def is_binary(root: Path) -> bool:
     """Report whether the directory at *root* holds an unpacked binary install."""
-    return (root / RELEASE_MANIFEST).is_file()
+    return (root / K_FILE_NAME).is_file()
 
 
 def module_dir(root: Path, name: str, linked: Mapping[str, str] | None = None) -> Path:

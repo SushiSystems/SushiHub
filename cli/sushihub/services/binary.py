@@ -23,6 +23,7 @@ from .catalog import CATALOG
 from .identity import ReleaseInfo
 from .ports import AccountClient, Ports
 from .presence import read_release
+from .release_key import ReleaseKeyError
 from .releases import ReleaseCorrupt
 
 
@@ -50,7 +51,8 @@ def install(name: str, dest: Path, client: AccountClient,
     """Unpack a release of *name* at *dest* and write its licence beside it.
 
     The licence is asked for first, so an account that holds none is refused before anything is
-    downloaded or unpacked.
+    downloaded or unpacked; the release verifier next, so a build with no release key is refused
+    before the download.
 
     Args:
         name: The module, which is also the product slug Sushi Account knows.
@@ -61,17 +63,19 @@ def install(name: str, dest: Path, client: AccountClient,
             when None.
 
     Returns:
-        Whether both landed. A refusal from Sushi Account, a download that does not
-        match what was declared and a directory that will not be written are all
-        reported here and answered with False.
+        Whether both landed. A refusal from Sushi Account, a build with no release key, a
+        download that does not match what was declared or signed and a directory that will not
+        be written are all reported here and answered with False.
     """
     ports = ports or Ports.machine(console)
     out = ports.console
     try:
         token = client.licence_token(name)
-        release = releases.install_release(name, dest, client, out, info=info, host=ports.host)
+        verifier = ports.verifier()
+        release = releases.install_release(name, dest, client, out, verifier=verifier,
+                                           info=info, host=ports.host)
         expires_at = licence_file.store_licence(dest, token)
-    except (SushiAccountError, ReleaseCorrupt, OSError) as error:
+    except (SushiAccountError, ReleaseKeyError, ReleaseCorrupt, OSError) as error:
         out.error(f"{name}: {error}")
         return False
     out.success(f"{name}: installed binary {release.version} ({release.platform}) "

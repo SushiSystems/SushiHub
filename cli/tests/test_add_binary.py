@@ -11,6 +11,7 @@ import hashlib
 import json
 
 import pytest
+from sushicore.release_manifest import K_FILE_NAME, read_release_manifest
 
 from sushihub.services import binary, licence_file, modules
 from sushihub.services.catalog import CATALOG
@@ -19,11 +20,15 @@ from sushihub.services.licence_file import LICENCE_FILE
 from sushihub.services.memory.account import InMemoryAccount
 from sushihub.services.memory.git import InMemoryGit
 from sushihub.services.memory.ports import DEFAULT_PLATFORM, memory_ports
-from sushihub.services.presence import RELEASE_MANIFEST
 from sushihub.services.token_store import CredentialStoreError
 
 from .support.console_text import said
-from .support.release_files import binary_install, release_members, zip_bytes
+from .support.release_files import (
+    binary_install,
+    publisher_verifier,
+    release_members,
+    zip_bytes,
+)
 
 pytestmark = pytest.mark.medium
 
@@ -46,8 +51,13 @@ def engine_account(served, version: str = "1.4.2", *, signed_in: bool = True,
 
 
 def installed_version(root) -> str:
-    """Read the version the install at *root* reports."""
-    return json.loads((root / RELEASE_MANIFEST).read_text(encoding="utf-8"))["version"]
+    """Read the version the install at *root* reports, through sushicore's reader."""
+    return read_release_manifest(root / K_FILE_NAME).version
+
+
+def publisher_ports(out, account, **others):
+    """Build in-memory ports whose verifier accepts the test publisher's signature."""
+    return memory_ports(console=out, account=account, verifier=publisher_verifier, **others)
 
 
 def jwt(expiry: int) -> str:
@@ -70,7 +80,7 @@ def test_add_installs_the_release_when_the_repository_is_out_of_reach(workspace,
     """The unpacked release and its licence land in the module directory."""
     account = engine_account(workspace / "served")
     modules.add(["sushiengine"], provision=lambda dry_run: 0,
-                ports=memory_ports(console=out, account=account))
+                ports=publisher_ports(out, account))
     root = workspace / "sushiengine"
     assert (installed_version(root), (root / LICENCE_FILE).read_text(encoding="utf-8")) == (
         "1.4.2", "licence-jwt")
@@ -81,7 +91,7 @@ def test_add_of_a_release_does_not_run_the_provision_pipeline(workspace, out):
     provisioned = []
     account = engine_account(workspace / "served")
     rc = modules.add(["sushiengine"], provision=lambda dry_run: provisioned.append(dry_run),
-                     ports=memory_ports(console=out, account=account))
+                     ports=publisher_ports(out, account))
     assert (rc, provisioned) == (0, [])
 
 
@@ -89,7 +99,7 @@ def test_add_of_a_release_says_what_it_installed(workspace, out):
     """The success line names the installed version."""
     account = engine_account(workspace / "served")
     modules.add(["sushiengine"], provision=lambda dry_run: 0,
-                ports=memory_ports(console=out, account=account))
+                ports=publisher_ports(out, account))
     assert said(out, "installed binary 1.4.2")
 
 
@@ -98,7 +108,7 @@ def test_add_binary_installs_it_even_when_the_source_is_in_reach(workspace, out)
     git = InMemoryGit().reach(CATALOG["sushiengine"].repo)
     account = engine_account(workspace / "served")
     rc = modules.add(["sushiengine"], binary=True, provision=lambda dry_run: 0,
-                     ports=memory_ports(console=out, git=git, account=account))
+                     ports=publisher_ports(out, account, git=git))
     assert (rc, installed_version(workspace / "sushiengine"), git.calls) == (0, "1.4.2", [])
 
 
@@ -158,7 +168,7 @@ def test_add_refuses_a_download_whose_hash_does_not_match(workspace, out):
     """A download that differs from the declared sha256 is refused and nothing is left."""
     account = engine_account(workspace / "served", sha256="0" * 64)
     rc = modules.add(["sushiengine"], provision=lambda dry_run: 0,
-                     ports=memory_ports(console=out, account=account))
+                     ports=publisher_ports(out, account))
     assert rc == 1
     assert said(out, "sha256")
     assert not (workspace / "sushiengine").exists()
@@ -187,7 +197,7 @@ def test_update_downloads_a_newer_release_and_writes_the_licence_again(workspace
     """A newer release replaces the install and the licence is written beside it."""
     binary_install(workspace / "sushiengine", "1.4.2")
     account = engine_account(workspace / "served", "1.5.0")
-    rc = modules.update(["sushiengine"], ports=memory_ports(console=out, account=account))
+    rc = modules.update(["sushiengine"], ports=publisher_ports(out, account))
     root = workspace / "sushiengine"
     assert (rc, installed_version(root), (root / LICENCE_FILE).read_text(encoding="utf-8")) == (
         0, "1.5.0", "licence-jwt")
@@ -199,6 +209,27 @@ def test_update_asks_for_a_login_before_refreshing_a_binary_install(workspace, o
     rc = modules.update(["sushiengine"], ports=memory_ports(console=out))
     assert rc == 1
     assert said(out, "Run `hub login` first.")
+
+
+def test_update_in_a_build_without_a_release_key_refuses_and_keeps_the_earlier_install(
+        workspace, out):
+    """With no key carried, the newer release is refused in one line and nothing is placed."""
+    binary_install(workspace / "sushiengine", "1.4.2")
+    account = engine_account(workspace / "served", "1.5.0")
+    rc = modules.update(["sushiengine"], ports=memory_ports(console=out, account=account))
+    assert (rc, out.texts("error"), installed_version(workspace / "sushiengine")) == (
+        1, ["sushiengine: this Hub build carries no release key, so it installs no release"],
+        "1.4.2")
+    assert not (workspace / "sushiengine" / LICENCE_FILE).exists()
+
+
+def test_add_in_a_build_without_a_release_key_places_nothing(workspace, out):
+    """With no key carried, a first install is refused and the module directory never appears."""
+    account = engine_account(workspace / "served")
+    rc = modules.add(["sushiengine"], binary=True, provision=lambda dry_run: 0,
+                     ports=memory_ports(console=out, account=account))
+    assert (rc, said(out, "carries no release key"), (workspace / "sushiengine").exists()) == (
+        1, True, False)
 
 
 def test_store_licence_returns_the_expiry_and_writes_the_bare_token(tmp_path):

@@ -15,13 +15,22 @@ import tarfile
 import pytest
 from sushicore.console_memory import RecordingConsole
 
+from sushicore.release_manifest import K_FILE_NAME, read_release_manifest
+
 from sushihub.errors import SushiAccountError
 from sushihub.services import releases
-from sushihub.services.presence import RELEASE_MANIFEST, Release
 from sushihub.services.releases import ReleaseCorrupt
 
 from .support.fake_account_server import signed_in
-from .support.release_files import K_MANIFEST, release_members, zip_bytes
+from .support.release_files import (
+    K_PAYLOAD,
+    binary_install,
+    foreign_signer,
+    publisher_verifier,
+    release_members,
+    unsigned_members,
+    zip_bytes,
+)
 
 pytestmark = pytest.mark.medium
 
@@ -107,7 +116,7 @@ def test_unpack_extracts_an_archive(tmp_path, name, build):
     (tmp_path / name).write_bytes(build(release_members()))
     releases.unpack(tmp_path / name, tmp_path / "out")
     assert (tmp_path / "out" / "bin" / "se.txt").read_text(encoding="utf-8") == "the engine"
-    assert json.loads((tmp_path / "out" / RELEASE_MANIFEST).read_text(
+    assert json.loads((tmp_path / "out" / K_FILE_NAME).read_text(
         encoding="utf-8"))["version"] == "1.4.2"
 
 
@@ -122,8 +131,8 @@ def test_unpack_refuses_a_member_that_escapes_the_directory(tmp_path, name, buil
 
 def test_unpack_refuses_an_archive_without_a_manifest_at_the_top(tmp_path):
     (tmp_path / "a.zip").write_bytes(
-        zip_bytes({"sushiengine/" + RELEASE_MANIFEST: "{}"}))
-    with pytest.raises(ReleaseCorrupt, match=RELEASE_MANIFEST):
+        zip_bytes({"sushiengine/" + K_FILE_NAME: "{}"}))
+    with pytest.raises(ReleaseCorrupt, match=K_FILE_NAME):
         releases.unpack(tmp_path / "a.zip", tmp_path / "out")
 
 
@@ -133,16 +142,60 @@ def test_unpack_refuses_a_suffix_it_does_not_know(tmp_path):
         releases.unpack(tmp_path / "a.7z", tmp_path / "out")
 
 
-def _install(fake_id, tmp_path, console=None) -> Release:
+def _install(fake_id, tmp_path, console=None):
     """Install sushiengine from the fake server into tmp_path and return its manifest."""
     return releases.install_release("sushiengine", tmp_path / "sushiengine",
-                                    signed_in(fake_id), console or RecordingConsole())
+                                    signed_in(fake_id), console or RecordingConsole(),
+                                    verifier=publisher_verifier())
+
+
+def _installed_version(root) -> str:
+    """Read the version the install at *root* names, through sushicore's reader."""
+    return read_release_manifest(root / K_FILE_NAME).version
 
 
 def test_install_release_returns_the_manifest_it_unpacked(fake_id, tmp_path):
     """The returned release is the one the unpacked manifest names."""
     fake_id.state.release_blob = zip_bytes(release_members())
-    assert _install(fake_id, tmp_path) == Release("sushiengine", "1.4.2", "windows-x64")
+    release = _install(fake_id, tmp_path)
+    assert (release.product, release.version, release.platform) == (
+        "sushiengine", "1.4.2", "windows-x64")
+
+
+def test_install_release_places_a_release_the_publisher_sealed(fake_id, tmp_path):
+    """A release sealed under the publisher's key lands with its file as the archive held it."""
+    fake_id.state.release_blob = zip_bytes(release_members())
+    _install(fake_id, tmp_path)
+    assert (tmp_path / "sushiengine" / K_PAYLOAD[0]).read_text(encoding="utf-8") == K_PAYLOAD[1]
+
+
+def _tampered() -> dict[str, str]:
+    """The members of a sealed release whose payload changed after sealing."""
+    return {**release_members(), K_PAYLOAD[0]: "another engine"}
+
+
+def _without_manifest() -> dict[str, str]:
+    """The members of a sealed release with its manifest left out."""
+    members = release_members()
+    del members[K_FILE_NAME]
+    return members
+
+
+@pytest.mark.parametrize("members, reason", [
+    (_tampered, r"differs from its manifest in 1 file\(s\): bin/se\.txt: changed"),
+    (lambda: release_members(foreign_signer()), "is not signed by its publisher"),
+    (unsigned_members, r"is not signed\.$"),
+    (_without_manifest, "carries no sushi-release.json"),
+], ids=["tampered file", "foreign key", "unsigned", "no manifest"])
+def test_install_release_refuses_a_release_it_cannot_verify_and_keeps_the_old_install(
+        fake_id, tmp_path, members, reason):
+    """The refusal names its reason, the earlier install stays and nothing is left beside it."""
+    root = tmp_path / "sushiengine"
+    binary_install(root, "1.0.0")
+    fake_id.state.release_blob = zip_bytes(members())
+    with pytest.raises(ReleaseCorrupt, match=reason):
+        _install(fake_id, tmp_path)
+    assert (_installed_version(root), list(tmp_path.iterdir())) == ("1.0.0", [root])
 
 
 def test_install_release_unpacks_the_archive_at_root(fake_id, tmp_path):
@@ -191,28 +244,21 @@ def test_install_release_raises_the_refusal_and_leaves_nothing_beside_root(fake_
 def test_install_release_keeps_the_old_install_when_the_hash_does_not_match(
         fake_id, tmp_path):
     root = tmp_path / "sushiengine"
-    root.mkdir()
-    (root / RELEASE_MANIFEST).write_text(json.dumps({**K_MANIFEST, "version": "1.0.0"}),
-                                         encoding="utf-8")
+    binary_install(root, "1.0.0")
     fake_id.state.release_blob = zip_bytes(release_members())
     fake_id.state.release_sha256 = "0" * 64
     with pytest.raises(ReleaseCorrupt):
-        releases.install_release("sushiengine", root, signed_in(fake_id),
-                                 RecordingConsole())
-    assert json.loads((root / RELEASE_MANIFEST).read_text(
-        encoding="utf-8"))["version"] == "1.0.0"
+        _install(fake_id, tmp_path)
+    assert _installed_version(root) == "1.0.0"
     assert list(tmp_path.iterdir()) == [root]
 
 
 def test_install_release_replaces_an_older_install(fake_id, tmp_path):
     root = tmp_path / "sushiengine"
-    (root / "bin").mkdir(parents=True)
+    binary_install(root, "1.0.0")
     (root / "bin" / "gone.txt").write_text("old", encoding="utf-8")
-    (root / RELEASE_MANIFEST).write_text(json.dumps({**K_MANIFEST, "version": "1.0.0"}),
-                                         encoding="utf-8")
     fake_id.state.release_blob = zip_bytes(release_members())
-    release = releases.install_release("sushiengine", root, signed_in(fake_id),
-                                       RecordingConsole())
+    release = _install(fake_id, tmp_path)
     assert release.version == "1.4.2"
     assert not (root / "bin" / "gone.txt").exists()
     assert list(tmp_path.iterdir()) == [root]

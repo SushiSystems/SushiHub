@@ -4,8 +4,8 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Turns a release Sushi Account resolved into an unpacked module directory.
 
-Four steps in order: resolve, download, verify, unpack; :func:`install_release` alone knows
-the order. The shapes are in ``contract/sushi-account.md``, the reason a binary install exists
+Five steps in order: resolve, download, check the archive, unpack, verify the manifest;
+:func:`install_release` alone knows the order. The shapes are in ``contract/sushi-account.md``, the reason a binary install exists
 in docs/design/HUB/README.md, "Presence: a third form of module", and the unpack order in cli/README.md, "Notes on the source".
 """
 
@@ -22,9 +22,16 @@ from pathlib import Path
 from typing import Callable, Iterable, Mapping, Protocol
 from urllib.parse import urlparse
 
+from sushicore.release_manifest import (
+    K_FILE_NAME,
+    ReleaseManifest,
+    ReleaseManifestError,
+    ReleaseVerifier,
+    verify_release,
+)
+
 from .identity import ReleaseInfo
 from .ports import AccountClient, ReleaseHost
-from .presence import RELEASE_MANIFEST, Release, read_release
 
 # How much of the body is read at a time, and so how often progress is reported.
 CHUNK = 1 << 20
@@ -161,33 +168,37 @@ def unpack(archive: Path, into: Path) -> None:
             _extract_tar(bundle, into)
     else:
         raise ReleaseCorrupt(f"{archive.name}: not a .zip or a .tar.gz.")
-    if not (into / RELEASE_MANIFEST).is_file():
+    if not (into / K_FILE_NAME).is_file():
         raise ReleaseCorrupt(
-            f"{archive.name}: carries no {RELEASE_MANIFEST} at its top level.")
+            f"{archive.name}: carries no {K_FILE_NAME} at its top level.")
 
 
 def install_release(name: str, root: Path, client: AccountClient, console, *,
+                    verifier: ReleaseVerifier,
                     info: ReleaseInfo | None = None,
                     http: Callable = urllib.request.urlopen,
-                    host: ReleaseHost | None = None) -> Release:
-    """Resolve, download, verify and unpack a release of *name* at *root*.
+                    host: ReleaseHost | None = None) -> ReleaseManifest:
+    """Resolve, download, check, unpack and verify a release of *name*, then place it at *root*.
 
     Args:
         name: The module, which is also the product slug Sushi Account knows.
         root: The directory the module occupies in the workspace.
         client: A Sushi Account client with a live session.
         console: Where the download's progress events go.
+        verifier: Accepts the publisher's signature alone; the unpacked tree is placed only
+            once ``verify_release`` proves it against its manifest under this verifier.
         info: The release to install; the latest one, resolved through *client*,
             when None.
         http: What opens the download URL; the seam a test replaces.
         host: Names the platform resolved when *info* is None; this machine when None.
 
     Returns:
-        The release manifest the unpacked install carries.
+        The verified release manifest the placed install carries.
 
     Raises:
-        ReleaseCorrupt: The download does not match what was declared, or the
-            archive is not a release.
+        ReleaseCorrupt: The download does not match what was declared, the archive is not a
+            release, or its manifest is unsigned, signed by another key or differs from its
+            files; *root* is left as it was.
         SushiAccountError: Sushi Account refused to resolve a release for this account.
     """
     info = info or client.resolve_release(name, (host or MachineHost()).platform())
@@ -201,18 +212,29 @@ def install_release(name: str, root: Path, client: AccountClient, console, *,
         unpacked = staging / name
         unpack(archive, unpacked)
         archive.unlink()
+        release = _verified(name, info, unpacked, verifier)
         _replace(root, unpacked)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
-    release = read_release(root)
-    if release is None:
-        raise ReleaseCorrupt(f"{name}: the {RELEASE_MANIFEST} at {root} will not parse.")
     return release
 
 
 def report_progress(console, done: int, total: int) -> None:
     """Emit one download progress event, with a fraction when the total is known."""
     console.progress(DOWNLOAD_LABEL, done, total, done / total if total else None)
+
+
+def _verified(name: str, info: ReleaseInfo, unpacked: Path,
+              verifier: ReleaseVerifier) -> ReleaseManifest:
+    """Return the manifest of the tree at *unpacked* once *verifier* and its digests accept it.
+
+    Raises:
+        ReleaseCorrupt: ``verify_release`` refused the tree; the message carries its reason.
+    """
+    try:
+        return verify_release(unpacked, verifier)
+    except ReleaseManifestError as error:
+        raise ReleaseCorrupt(f"{name} {info.version}: refused, {error}.") from error
 
 
 def _archive_name(name: str, info: ReleaseInfo) -> str:

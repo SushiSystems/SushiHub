@@ -119,7 +119,8 @@ and shown by `hub status`:
 A binary install lives at the same path a clone would (`<workspace>/sushiengine`), so every
 sibling-resolution rule (`docs/architecture/WORKSPACE.md`) holds unchanged. Its root carries the
 marker file and a manifest the release ships: product, version, platform, the bundled
-sushiruntime and sushiblas versions, and the signature `hub` verified before unpacking.
+sushiruntime and sushiblas versions, the digest of every file, and the signature `hub` verified
+before it placed the install.
 
 ### Sign-in and licence
 
@@ -131,8 +132,9 @@ screen is the terminal flow with the code rendered as a button that opens the br
 
 `hub license` prints the licences the account holds, each with product, form (account or
 organization seat) and expiry. `hub add sushiengine` on the binary path asks Sushi ID for a download
-URL for the account's licence and the machine's platform, downloads to a temporary path, verifies
-the release signature, unpacks, and writes the licence file the engine reads at start-up. The file's
+URL for the account's licence and the machine's platform, downloads to a temporary path, unpacks
+there, verifies the release signature and every file against the manifest, moves the tree into
+place, and writes the licence file the engine reads at start-up. The file's
 contents and the engine's offline rule are the engine's design; `hub` only writes what Sushi ID
 hands it.
 
