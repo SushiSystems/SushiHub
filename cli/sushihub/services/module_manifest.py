@@ -11,14 +11,10 @@ cli/README.md, "Notes on the source".
 
 from __future__ import annotations
 
+import tomllib
 from pathlib import Path
 
 from .catalog import Module
-
-try:
-    import tomllib
-except ModuleNotFoundError:  # Python 3.10
-    import tomli as tomllib
 
 
 #: The manifest's name, at a module's repository root.

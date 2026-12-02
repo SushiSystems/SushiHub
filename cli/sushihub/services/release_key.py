@@ -12,16 +12,13 @@ from __future__ import annotations
 
 import base64
 import binascii
+import tomllib
 from importlib.resources import files
 
 from sushicore.release_manifest import Ed25519Verifier, ReleaseManifestError, ReleaseVerifier
 
 from ..errors import HubError
 
-try:
-    import tomllib
-except ModuleNotFoundError:  # Python 3.10
-    import tomli as tomllib
 
 #: The packaged file that holds the publisher's public key.
 K_KEY_FILE = "release_key.toml"

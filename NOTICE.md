@@ -38,7 +38,6 @@ is the one listed.
 | typer | `cli/sushihub/` | https://github.com/fastapi/typer | `>=0.12` | 0.20.0 | MIT |
 | rich | `cli/sushihub/` | https://github.com/Textualize/rich | `>=13.0` | 15.0.0 | MIT |
 | keyring | `cli/sushihub/` | https://github.com/jaraco/keyring | `>=24` | 25.7.0 | MIT |
-| tomli | `cli/sushihub/`, Python below 3.11 | https://github.com/hukkin/tomli | `>=2.0` | 2.4.0 | MIT |
 | pytest | `cli/tests/`, test extra | https://github.com/pytest-dev/pytest | `>=7.0` | 9.1.1 | MIT |
 | pytest-timeout | `cli/tests/`, test extra | https://github.com/pytest-dev/pytest-timeout | `>=2.3` | 2.4.0 | MIT |
 | jsonschema | `cli/tests/`, test extra | https://github.com/python-jsonschema/jsonschema | `>=4.0` | 4.26.0 | MIT |

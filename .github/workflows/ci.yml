@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        python: ["3.10", "3.11"]
+        python: ["3.11", "3.13"]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -32,9 +32,7 @@ jobs:
         run: python -m pytest cli/tests -q
       - name: Test the argv recorder
         # tools/record_cli_argv.py is this repository's evidence mechanism for a
-        # CLI change, so its own tests run here rather than nowhere. The other
-        # checker tests read tomllib, which Python 3.10 lacks; the checkers job
-        # runs them on 3.11.
+        # CLI change, so its own tests run here rather than nowhere.
         run: python -m pytest tools/tests/test_record_cli_argv.py -q
 
   checkers:

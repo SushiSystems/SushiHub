@@ -9,7 +9,7 @@ description = "SushiHub CLI — shared dependency provisioning and module manage
 readme = "README.md"
 authors = [{ name = "Mustafa Garip", email = "mustafagarip@sushisystems.io" }]
 license = { text = "Apache-2.0" }
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     # click is imported directly by describe.py, which walks a Typer app's click
     # objects to build the --describe contract. Typer no longer pins it, so it is
@@ -19,7 +19,6 @@ dependencies = [
     "typer>=0.12",
     "rich>=13.0",
     "keyring>=24",
-    "tomli>=2.0; python_version < '3.11'",
 ]
 
 [project.optional-dependencies]

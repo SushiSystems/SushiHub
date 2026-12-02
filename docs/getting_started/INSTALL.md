@@ -59,7 +59,7 @@ Working on `hub` itself is the same clone, plus `python cli/install.py`, which p
 
 `sushicore` used to be injected as an editable install pointing at `sushicore/` inside this
 checkout. That directory is gone, so **every** pipx environment that carried the injection now
-fails at startup with `ModuleNotFoundError: No module named 'sushicore'`. That was `hub` and every
+fails at startup with Python's `No module named 'sushicore'`. That was `hub` and every
 module CLI, not just `hub`: `sr`, `se`, `sa`, `sb`, `sd` and `st` each held their own copy of the
 dead link.
 

@@ -12,14 +12,10 @@ loader instead of every reader.
 
 from __future__ import annotations
 
+import tomllib
 from dataclasses import dataclass
 from importlib.resources import files
 from typing import Iterator
-
-try:
-    import tomllib
-except ModuleNotFoundError:  # Python 3.10
-    import tomli as tomllib
 
 
 CATALOG_FILE = "catalog.toml"
