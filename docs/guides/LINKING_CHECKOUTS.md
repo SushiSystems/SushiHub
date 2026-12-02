@@ -4,7 +4,7 @@ A workspace does not have to hold its modules. If a module's checkout already ex
 else on the machine, register it instead of cloning a second copy:
 
 ```bash
-hub link sushiruntime D:/Projects/sushiruntime
+hub link sushiruntime D:/work/sushiruntime
 hub install-cli sushiruntime            # point `sr` at that checkout
 ```
 

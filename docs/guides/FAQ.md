@@ -124,7 +124,7 @@ If the checkout already exists elsewhere on the machine, register it instead of 
 second copy:
 
 ```bash
-hub link sushiruntime D:/Projects/sushiruntime
+hub link sushiruntime D:/work/sushiruntime
 hub install-cli sushiruntime            # point `sr` at that checkout
 ```
 

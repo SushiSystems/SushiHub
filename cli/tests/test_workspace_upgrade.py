@@ -22,7 +22,7 @@ def _old_workspace(root):
     cli = root / CHECKOUT_CLI_DIR
     cli.mkdir(parents=True)
     (cli / "modules.local.toml").write_text(
-        '[modules]\nsushiai = "D:/Projects/sushiai"\n', encoding="utf-8")
+        '[modules]\nsushiai = "D:/work/sushiai"\n', encoding="utf-8")
     (cli / "config.local.toml").write_text(
         '[tool]\ntoolchain = "intel-llvm"\n\n[tool.windows]\ngenerator = "Ninja"\n',
         encoding="utf-8")
@@ -42,7 +42,7 @@ def test_both_tables_move_across(tmp_path):
     _old_workspace(tmp_path)
     upgrade_workspace(tmp_path)
     doc = read_toml(workspace_file(tmp_path))
-    assert doc["modules"] == {"sushiai": "D:/Projects/sushiai"}
+    assert doc["modules"] == {"sushiai": "D:/work/sushiai"}
     assert doc["tool"]["toolchain"] == "intel-llvm"
     assert doc["tool"]["windows"]["generator"] == "Ninja"
     assert doc["workspace"]["version"] == "1"
@@ -111,7 +111,7 @@ def test_hub_remove_empties_the_tool_table(tmp_path, monkeypatch):
 def test_hub_remove_keeps_the_registry(tmp_path, monkeypatch):
     """`hub remove` leaves the links alone."""
     doc = _upgraded_then_removed(tmp_path, monkeypatch)
-    assert doc["modules"] == {"sushiai": "D:/Projects/sushiai"}
+    assert doc["modules"] == {"sushiai": "D:/work/sushiai"}
     assert doc["workspace"]["version"] == "1"
 
 

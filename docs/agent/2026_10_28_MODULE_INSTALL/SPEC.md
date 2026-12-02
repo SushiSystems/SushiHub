@@ -81,7 +81,7 @@ Each solution carries the id the plan uses. `module-install` names the rule behi
 - Pages describe standalone only: add the `With SushiHub` block and `hub link`.
 - `NOTICE.md:17` and `cli/README.md:6` say 0.9.2, against the 0.9.7 pin.
 - `cli/README.md` gets one paragraph on the workspace config layer and `SUSHISTACK_HOME`.
-- Ignore `D:/Projects/sushiprofiler_live`: it is not a module. Its status is open (Open questions).
+- Ignore `<projects>/sushiprofiler_live`: it is not a module. Its status is open (Open questions).
 
 ### sushiruntime (S)
 
@@ -110,7 +110,7 @@ Each solution carries the id the plan uses. `module-install` names the rule behi
   does not have. A direct configure needs a built SushiRuntime package, so write the section
   (naming `SushiRuntime_DIR` and the other package variables) or remove the promise.
 - 12 JSON files and 3 example READMEs under `applications/examples/` hold
-  `D:/Projects/.sushisystems/datasets/coco128`. Resolve the dataset root from the CLI's home
+  `<projects>/.sushisystems/datasets/coco128`. Resolve the dataset root from the CLI's home
   or an environment variable, and check how `train.json` is read first.
 - `cmake/Vcpkg.cmake:25-33` reads `SUSHISTACK_HOME`; move it to the CLI (decision 2).
 
@@ -128,7 +128,7 @@ Each solution carries the id the plan uses. `module-install` names the rule behi
 ### sushidsp (S)
 
 - `CMakePresets.json:17,28` set the compiler to
-  `D:/Projects/sushistack/dependencies/toolchains/llvm-sycl/bin/clang++.exe`. Every machine
+  `<projects>/sushistack/dependencies/toolchains/llvm-sycl/bin/clang++.exe`. Every machine
   without that path fails the presets. Unset it; the CLI resolves the compiler.
 - `sushi-module.toml:1-2` says SushiDSP is not in the hub catalog; it is, since 2026-10-28.
   `docs/backlog/README.md` RW-2 says the same and can close. `docs/design/SUSHIDSP/README.md`
@@ -194,5 +194,5 @@ Each solution carries the id the plan uses. `module-install` names the rule behi
 
 1. **Publish `sushicore` 0.9.7, or pin the modules to 0.9.5?** Owner's decision, and a release
    is outside any module. Pages and the bare-clone lane wait on it.
-2. **`D:/Projects/sushiprofiler_live`:** an old copy, or a separate product? Not audited as a
+2. **`<projects>/sushiprofiler_live`:** an old copy, or a separate product? Not audited as a
    module.
