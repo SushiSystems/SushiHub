@@ -1,5 +1,5 @@
 # settings.py
-# SushiSkills - https://github.com/SushiSystems/SushiSkills
+# SushiHub - https://github.com/SushiSystems/SushiHub
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 """Holds the settings of one repository that the shared checkers read.
@@ -39,8 +39,9 @@ K_TEST_BUDGET: dict[str, int] = {
     "second_program": 0,
 }
 K_TOOLING_PACKAGE = 'sushicore'
-K_TOOLING_MINIMUM_VERSION = '0.10.2'
+K_TOOLING_MINIMUM_VERSION = '0.21.2'
 K_TOOLING_SIBLING_SOURCE = 'sushicore/source'
+K_LICENSE_PROJECT = 'SushiHub'
 K_LICENSE_HOLDER = 'Mustafa Garip & Sushi Systems'
 K_LICENSE_COMPANY = 'Sushi Systems'
 K_LICENSE_SITE = 'https://sushisystems.io'
