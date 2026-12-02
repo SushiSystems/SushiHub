@@ -1,5 +1,8 @@
 # CLAUDE.md
 
+Standard: sushiskills
+Company layer: sushisystems
+
 ## Getting oriented
 
 When starting work on this project:
