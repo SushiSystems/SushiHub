@@ -13,5 +13,4 @@ The repository's own tools:
 
 | Path | Does |
 | --- | --- |
-| `common/checker.py` | Nothing itself; runs a checker's rule table and prints findings | |
-| `record_cli_argv.py` | Nothing; records the argv a Sushi CLI would hand to cmake and ctest, so a CLI change is proven without a build | A CLI command line |
+| `record_cli_argv.py` | Records the argv a Sushi CLI would hand to cmake and ctest, so a CLI change is proven without a build |
