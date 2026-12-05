@@ -32,7 +32,7 @@ K_TOOLING_SUSHICORE = re.compile(r'^K_TOOLING_PACKAGE\s*=\s*["\']sushicore["\']'
 #: Where a module keeps the checks run before work is reported finished.
 K_CHECK_ALL = Path("tools") / "check_all.py"
 
-#: Seconds one sync or check may run before it counts as failed.
+#: Seconds one check may run before it counts as failed.
 K_RUN_TIMEOUT = 600
 
 
@@ -55,7 +55,6 @@ class BumpResult:
     module: str
     old_pin: str
     new_pin: str
-    synced: bool
     check_passed: bool | None
     detail: str
 
@@ -109,15 +108,14 @@ def bump(root: Path, library: str, tag: str, dry_run: bool, git: GitClient,
     results: list[BumpResult] = []
     for target in _ordered(root, targets):
         if target.module in skip or (only and target.module not in only):
-            results.append(BumpResult(target.module, target.old_pin, "-", False, None,
-                                      "skipped"))
+            results.append(BumpResult(target.module, target.old_pin, "-", None, "skipped"))
             continue
         if dry_run:
-            results.append(BumpResult(target.module, target.old_pin, target.new_pin, False,
+            results.append(BumpResult(target.module, target.old_pin, target.new_pin,
                                       None, "planned"))
             continue
         _move(target, library, tag, commit)
-        results.append(_sync_and_check(target, library, tag, runner))
+        results.append(_check(target, runner))
     return results
 
 
@@ -158,7 +156,7 @@ def _core_targets(root: Path, version: str) -> list[_Target]:
         found = core_pin.K_REQUIREMENT.search(text)
         if found is not None:
             targets.append(_Target(name, checkout, pyproject, found.group(0).strip('"'),
-                                   core_pin.moved_requirement(found, version).strip('"')))
+                                   core_pin.moved_requirement(version).strip('"')))
         elif _takes_core_tools(checkout):
             targets.append(_Target(name, checkout, None, "tools only", f"tools {version}"))
     return targets
@@ -224,7 +222,12 @@ def _ordered(root: Path, targets: list[_Target]) -> list[_Target]:
 
 
 def _move(target: _Target, library: str, tag: str, commit: str) -> None:
-    """Write the new pin into *target*'s pin file, when it has one."""
+    """Write the new pin into *target*'s pin file, when it has one.
+
+    For sushicore the tools minimum of the checkout moves with the requirement.
+    """
+    if library == core_pin.K_LIBRARY:
+        core_pin.move_minimum(target.checkout, _core_version(tag))
     if target.pin_file is None:
         return
     text = target.pin_file.read_bytes().decode("utf-8")
@@ -235,22 +238,13 @@ def _move(target: _Target, library: str, tag: str, commit: str) -> None:
     target.pin_file.write_bytes(text.encode("utf-8"))
 
 
-def _sync_and_check(target: _Target, library: str, tag: str,
-                    runner: CommandRunner) -> BumpResult:
-    """Sync sushicore's shared tools when bumping it, then run the module's checks."""
-    synced = False
-    if library == core_pin.K_LIBRARY:
-        code, output = runner.run([sys.executable, "-m", "sushicore.shared_tools", "sync",
-                                   str(target.checkout), "--tag", tag], target.checkout)
-        if code != 0:
-            return BumpResult(target.module, target.old_pin, target.new_pin, False, False,
-                              "sync: " + _first_line(output))
-        synced = True
+def _check(target: _Target, runner: CommandRunner) -> BumpResult:
+    """Run the module's checks after its move."""
     if not (target.checkout / K_CHECK_ALL).is_file():
-        return BumpResult(target.module, target.old_pin, target.new_pin, synced, None, "no check_all")
+        return BumpResult(target.module, target.old_pin, target.new_pin, None, "no check_all")
     code, output = runner.run([sys.executable, str(K_CHECK_ALL), "."], target.checkout)
     detail = "" if code == 0 else _first_line(output)
-    return BumpResult(target.module, target.old_pin, target.new_pin, synced, code == 0, detail)
+    return BumpResult(target.module, target.old_pin, target.new_pin, code == 0, detail)
 
 
 def _first_line(output: str) -> str:

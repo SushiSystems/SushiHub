@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Moves the `sushicore` requirement of every module CLI of the workspace, and of this one.
 
-`sushicore` is a Python package, so its pin is the exact requirement in a `cli/pyproject.toml`,
+`sushicore` is a Python package, so its pin is the lower-bound requirement in a `cli/pyproject.toml`,
 not a `[sushisystems.<name>]` table. The rule is skills/module-install in SushiSkills, boundary 3.
 """
 
@@ -30,17 +30,19 @@ K_REQUIREMENT = re.compile(
 #: Where a module keeps the requirements of its CLI.
 K_PYPROJECT = Path("cli") / "pyproject.toml"
 
+#: Where a repository names the lowest sushicore its tools need; it equals the requirement's bound.
+K_SETTINGS = Path("tools") / "settings.py"
 
-def moved_requirement(found: re.Match[str], version: str) -> str:
-    """Return the quoted requirement *found* becomes at *version*.
+#: The `K_TOOLING_MINIMUM_VERSION` line: group 1 the name and `=`, group 2 the quote.
+K_MINIMUM = re.compile(r"^(K_TOOLING_MINIMUM_VERSION\s*=\s*)(['\"])[^'\"]*\2", re.MULTILINE)
 
-    A range `>=a,<b` stays a range, `>=<version>,<` the next minor; any other form becomes
-    `==<version>`.
+
+def moved_requirement(version: str) -> str:
+    """Return the quoted requirement a `sushicore` pin becomes at *version*: the lower bound only.
+
+    An upper bound forces a release on every sushicore release, so no form keeps one.
     """
-    if found.group(2) is None:
-        return f'"sushicore=={version}"'
-    major, minor, _ = version.split(".", 2)
-    return f'"sushicore>={version},<{major}.{int(minor) + 1}"'
+    return f'"sushicore>={version}"'
 
 
 def rewrite_requirement(text: str, version: str) -> str:
@@ -51,11 +53,22 @@ def rewrite_requirement(text: str, version: str) -> str:
     """
     if K_REQUIREMENT.search(text) is None:
         raise ValueError("no sushicore requirement")
-    return K_REQUIREMENT.sub(lambda found: moved_requirement(found, version), text)
+    return K_REQUIREMENT.sub(lambda _: moved_requirement(version), text)
+
+
+def move_minimum(checkout: Path, version: str) -> None:
+    """Set `K_TOOLING_MINIMUM_VERSION` in *checkout*'s `tools/settings.py` to *version*, when it sets one."""
+    settings = checkout / K_SETTINGS
+    if not settings.is_file():
+        return
+    text = settings.read_bytes().decode("utf-8")
+    moved = K_MINIMUM.sub(lambda found: f"{found.group(1)}{found.group(2)}{version}{found.group(2)}", text)
+    if moved != text:
+        settings.write_bytes(moved.encode("utf-8"))
 
 
 def move_core_pin(root: Path, version: str, dry_run: bool) -> list[tuple[str, str]]:
-    """Move the `sushicore` requirement to *version* in the CLI of every module at *root* and the hub.
+    """Move the `sushicore` lower bound, and the tools minimum that names it, to *version* in the CLI of every module at *root* and the hub.
 
     Returns:
         Each project whose requirement changed and the requirement it moved from.
@@ -68,10 +81,11 @@ def move_core_pin(root: Path, version: str, dry_run: bool) -> list[tuple[str, st
             continue
         text = pyproject.read_bytes().decode("utf-8")
         found = K_REQUIREMENT.search(text)
-        if found is None or found.group(0) == moved_requirement(found, version):
+        if found is None or found.group(0) == moved_requirement(version):
             continue
         if not dry_run:
             pyproject.write_bytes(rewrite_requirement(text, version).encode("utf-8"))
+            move_minimum(checkout, version)
         moved.append((name, found.group(0).strip('"')))
     return moved
 
@@ -89,7 +103,7 @@ def pin(version: str, dry_run: bool) -> int:
         return 0
     verb = "would move" if dry_run else "moved"
     for name, old in moved:
-        console.info(f"{name}: {verb} {old} to sushicore=={number}.")
+        console.info(f"{name}: {verb} {old} to sushicore>={number}.")
     if not dry_run:
-        console.success(f"{len(moved)} CLI(s) now require sushicore=={number}; commit each module.")
+        console.success(f"{len(moved)} CLI(s) now require sushicore>={number}; commit each module.")
     return 0

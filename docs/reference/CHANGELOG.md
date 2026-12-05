@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-06 — cli: Made `hub bump sushicore` and `hub pin sushicore` write `sushicore>=<version>` and set `K_TOOLING_MINIMUM_VERSION` to it, and dropped the removed shared-tools sync and its Sync column (B-71, `core_pin.py`).
 - 2026-12-02 — cli: Took sushicore's public provision names in place of its deprecated and underscore ones, and asked the Windows LLVM question through the hub console (`cli/sushihub/services/setup.py`).
 - 2026-12-02 — cli: Required Python 3.11, read TOML with the standard `tomllib` and dropped `tomli`; CI tests on 3.11 and 3.13 (`cli/pyproject.toml`).
 - 2026-12-02 — tests: Gave each test the timeout of its size, 1 s small, 10 s medium and 120 s large, in pytest through pytest-timeout and in CTest per label (`cli/tests/conftest.py`).

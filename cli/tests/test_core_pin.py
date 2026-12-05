@@ -2,7 +2,7 @@
 # SushiHub - https://github.com/SushiSystems/SushiHub
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""How `hub pin sushicore` sets one exact requirement in every module CLI of the workspace."""
+"""How `hub pin sushicore` sets the lower-bound requirement in every module CLI of the workspace."""
 
 from __future__ import annotations
 
@@ -35,27 +35,30 @@ def workspace(tmp_path, monkeypatch):
 
 
 @pytest.mark.small
-@pytest.mark.parametrize("operator", [">=0.9.5", "==0.9.7", "~=0.9"])
-def test_rewrite_sets_the_exact_form_whatever_the_operator_was(operator):
-    """`>=`, `==` and `~=` all become `==<version>`; the other requirements stay."""
+@pytest.mark.parametrize("operator", [">=0.9.5", "==0.9.7", "~=0.9", ">=0.10.4,<0.11"])
+def test_rewrite_sets_the_lower_bound_whatever_the_form_was(operator):
+    """Every form, an upper bound included, becomes `>=<version>`; the other requirements stay."""
     text = K_TEXT.format(operator=operator)
-    assert core_pin.rewrite_requirement(text, "0.9.8") == K_TEXT.format(operator="==0.9.8")
+    assert core_pin.rewrite_requirement(text, "0.9.8") == K_TEXT.format(operator=">=0.9.8")
 
 
 @pytest.mark.small
-def test_a_range_requirement_is_read_and_moved_as_a_range():
-    """`>=0.10.4,<0.11` is found, reads 0.10.4, and moves to `>=0.14.0,<0.15`."""
+def test_a_range_requirement_is_read_with_its_lower_bound():
+    """`>=0.10.4,<0.11` is found and reads 0.10.4."""
     text = K_TEXT.format(operator=">=0.10.4,<0.11")
     assert core_pin.K_REQUIREMENT.search(text).group(1) == "0.10.4"
-    assert core_pin.rewrite_requirement(text, "0.14.0") == K_TEXT.format(operator=">=0.14.0,<0.15")
 
 
 @pytest.mark.small
-def test_an_exact_requirement_is_read_and_moved_as_exact():
-    """`==0.9.7` reads 0.9.7 and moves to `==0.14.0`."""
-    text = K_TEXT.format(operator="==0.9.7")
-    assert core_pin.K_REQUIREMENT.search(text).group(1) == "0.9.7"
-    assert core_pin.rewrite_requirement(text, "0.14.0") == K_TEXT.format(operator="==0.14.0")
+def test_move_minimum_sets_the_settings_value_and_keeps_the_rest(tmp_path):
+    """K_TOOLING_MINIMUM_VERSION follows the bound; a repository without it is left alone."""
+    (tmp_path / "tools").mkdir()
+    settings = tmp_path / "tools" / "settings.py"
+    settings.write_text("K_A = 1\nK_TOOLING_MINIMUM_VERSION = '0.10.2'\nK_B = 2\n", encoding="utf-8")
+    core_pin.move_minimum(tmp_path, "0.19.2")
+    assert settings.read_text(encoding="utf-8") == (
+        "K_A = 1\nK_TOOLING_MINIMUM_VERSION = '0.19.2'\nK_B = 2\n")
+    core_pin.move_minimum(tmp_path / "elsewhere", "0.19.2")
 
 
 @pytest.mark.small
@@ -67,12 +70,12 @@ def test_rewrite_refuses_a_file_without_the_requirement():
 
 @pytest.mark.medium
 def test_pin_rewrites_every_module_and_the_hub_itself(workspace, tmp_path):
-    """Both modules and the hub move to the one exact form, and CRLF stays CRLF."""
+    """Both modules and the hub move to the lower bound, and CRLF stays CRLF."""
     assert pins.pin("sushicore", "v0.9.8", None, dry_run=False) == 0
     for pyproject in (workspace["sushilog"] / "cli" / "pyproject.toml",
                       workspace["sushiai"] / "cli" / "pyproject.toml",
                       tmp_path / "cli" / "pyproject.toml"):
-        assert b'"sushicore==0.9.8"' in pyproject.read_bytes()
+        assert b'"sushicore>=0.9.8"' in pyproject.read_bytes()
     assert b"\r\n" in (workspace["sushiai"] / "cli" / "pyproject.toml").read_bytes()
     assert b"\r\n" not in (workspace["sushilog"] / "cli" / "pyproject.toml").read_bytes()
 

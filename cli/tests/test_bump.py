@@ -109,8 +109,8 @@ def test_bump_rejects_an_unknown_tag(three_tiers):
 
 
 @pytest.mark.small
-def test_core_bump_syncs_every_repository(tmp_path, monkeypatch):
-    """sushicore moves each CLI requirement and syncs the tools of every taker."""
+def test_core_bump_pins_every_repository_without_a_sync(tmp_path, monkeypatch):
+    """sushicore moves each CLI requirement to a lower bound, the tools minimum with it, and syncs nothing."""
     root = workspace_at(tmp_path, monkeypatch)
     (root / "cli").mkdir()
     (root / "cli" / "pyproject.toml").write_text(
@@ -125,10 +125,10 @@ def test_core_bump_syncs_every_repository(tmp_path, monkeypatch):
     runner = FakeRunner()
     results = bump.bump(root, "sushicore", "v0.9.8", False, InMemoryGit(), runner)
     assert {r.module for r in results} == {"sushihub", "sushiruntime", "sushiblas"}
-    assert all(r.synced for r in results)
-    syncs = [args for args, _ in runner.calls if "sushicore.shared_tools" in args]
-    assert len(syncs) == 3 and all(args[-2:] == ["--tag", "v0.9.8"] for args in syncs)
-    assert '"sushicore==0.9.8"' in (runtime / "cli" / "pyproject.toml").read_text(encoding="utf-8")
+    assert not any("shared_tools" in " ".join(args) for args, _ in runner.calls)
+    assert '"sushicore>=0.9.8"' in (runtime / "cli" / "pyproject.toml").read_text(encoding="utf-8")
+    assert "K_TOOLING_MINIMUM_VERSION = '0.9.8'" in (
+        runtime / "tools" / "settings.py").read_text(encoding="utf-8")
 
 
 @pytest.mark.medium
@@ -180,11 +180,11 @@ def test_core_bump_finds_tools_only_repositories_beside_the_modules(tmp_path, mo
 
 
 @pytest.mark.small
-def test_core_bump_prints_the_range_it_writes(tmp_path, monkeypatch):
-    """A range requirement shows the range it becomes, not a == pin."""
+def test_core_bump_prints_the_lower_bound_it_writes(tmp_path, monkeypatch):
+    """A range requirement shows the lower bound it becomes, with no upper bound."""
     root = workspace_at(tmp_path, monkeypatch)
     (root / "cli").mkdir()
     (root / "cli" / "pyproject.toml").write_text(
         'dependencies = ["sushicore>=0.9.0,<0.10"]\n', encoding="utf-8")
     results = bump.bump(root, "sushicore", "v0.9.8", True, InMemoryGit(), FakeRunner())
-    assert {r.module: r.new_pin for r in results}["sushihub"] == "sushicore>=0.9.8,<0.10"
+    assert {r.module: r.new_pin for r in results}["sushihub"] == "sushicore>=0.9.8"

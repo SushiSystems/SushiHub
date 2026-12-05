@@ -528,8 +528,8 @@ def _render_bump(results: list[bump_svc.BumpResult]) -> int:
     if not results:
         console.info("No module of the workspace takes that library.")
         return 0
-    console.table(["Module", "From", "To", "Sync", "Check", "Detail"], [
-        [result.module, result.old_pin, result.new_pin, "synced" if result.synced else "-",
+    console.table(["Module", "From", "To", "Check", "Detail"], [
+        [result.module, result.old_pin, result.new_pin,
          {None: "not run", True: "passed", False: "FAILED"}[result.check_passed], result.detail]
         for result in results], title="Bump")
     return 1 if any(result.check_passed is False for result in results) else 0
