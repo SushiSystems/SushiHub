@@ -118,6 +118,9 @@ def test_core_bump_pins_every_repository_without_a_sync(tmp_path, monkeypatch):
     runtime = _module(root, "sushiruntime", [], check=False)
     (runtime / "cli" / "pyproject.toml").write_text(
         'dependencies = ["sushicore==0.9.0"]\n', encoding="utf-8")
+    (runtime / "tools").mkdir()
+    (runtime / "tools" / "settings.py").write_text("K_TOOLING_MINIMUM_VERSION = '0.9.0'\n",
+                                                   encoding="utf-8")
     blas = _module(root, "sushiblas", ["sushiruntime"], check=False)
     (blas / "tools").mkdir()
     (blas / "tools" / "settings.py").write_text('K_TOOLING_PACKAGE = "sushicore"\n',
