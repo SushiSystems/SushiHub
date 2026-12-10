@@ -1,6 +1,6 @@
 # The hub: `hub` in the terminal and on the desktop
 
-**Status:** Open — waves 0 to 5 built; waves 6 and 7 are open
+**Status:** Open — phases 1 to 7 and 10 built, phases 8 and 9 planned
 **About:** The hub: hub in the terminal and on the desktop.
 **Modules:** none
 
@@ -8,7 +8,7 @@
 
 The names below are those of the design's own time: Sushi ID is Sushi Account today, and
 `sushihub/cli` and `sushihub/gui` are `cli/` and `gui/` at the repository root.
-`REMAINING_WORK.md` holds the state of each wave.
+The phase table below holds the state of each phase.
 
 SushiStack is open source, as are sushiruntime, sushiblas, sushiai and sushidsp. sushiengine is
 sold: a licence bought through Sushi ID gives a person a compiled engine. Today the workspace
@@ -22,7 +22,7 @@ licence and binary installation added. On the desktop a Dear ImGui application g
 its commands a screen and calls `hub` underneath. The two faces share one core and one contract.
 The programme is called the hub; there is no program of that name.
 
-## Decision
+## Solution
 
 | Question | Decision |
 |---|---|
@@ -37,6 +37,14 @@ The programme is called the hub; there is no program of that name.
 | Does the Python side depend on `sushicore` | Yes, as it does today. The C++ side depends on nothing but the JSON contract |
 | How a developer and a user differ | Only in state `hub` finds: Git access to the private repository, a Sushi ID session, a licence, which modules are present |
 | Which toolchains `hub install` provisions | Those the present modules declare. An empty workspace installs the base fragment only |
+
+## Literature review
+
+- W. Denniss, J. Bradley, M. Jones and H. Tschofenig, *OAuth 2.0 Device Authorization Grant*,
+  RFC 8628, IETF, August 2019 (<https://www.rfc-editor.org/rfc/rfc8628>). Taken: `hub login`
+  shows a user code, the person approves it in a browser, and `hub` polls the authorization
+  server until the grant completes. The Sushi ID endpoint that serves the grant is designed in
+  sushiweb.
 
 ## Design
 
@@ -69,7 +77,7 @@ present module's `cli/sushistack.deps.toml` (`cli/sushistack/setup/dependency_so
 sushiengine ships no fragment, so a licensed user never downloads a SYCL toolchain, vcpkg or LLVM.
 Today this rule is broken in one place: `build_pipeline` in `cli/sushistack/setup/factory.py`
 turns every toolchain on unconditionally, and both install scripts run `hub install` before any
-module is added. Wave 1b repairs it (see Phases). If a user clones an open-source module beside a binary
+module is added. Phase 3 repairs it. If a user clones an open-source module beside a binary
 engine, the toolchains that module declares will download, several gigabytes of them; that is the
 right behaviour, because there is now something to build, and the desktop application says so
 beside the "Clone" button.
@@ -141,7 +149,7 @@ hands it.
 A project is the engine's concept, so the engine owns the list of them and its start screen shows
 it. `hub` keeps no registry; it launches the editor and nothing more.
 
-Every one of these needs a Sushi ID endpoint that does not exist yet (see "What other repositories must build"). Wave 2 builds the
+Every one of these needs a Sushi ID endpoint that does not exist yet (see "What other repositories must build"). Phase 4 builds the
 `hub` side against a fake server that speaks the agreed shapes, so the two repositories can move in
 parallel.
 
@@ -186,7 +194,7 @@ drains each frame; a long download shows its `progress` events as they arrive. A
 opens a dialog whose answer goes to the child's stdin. Nothing in the application knows a module's
 name, a file path or a toolchain; all of it arrives in events.
 
-The application is installed by the install scripts beside `hub` (wave 7) and is what a licensed
+The application is installed by the install scripts beside `hub` (phase 9) and is what a licensed
 user sees first. An engineer may never open it.
 
 ### What other repositories must build
@@ -223,7 +231,7 @@ schema, the Python emitter and the C++ reader.
 fix in either reaches a licensed user only with the next engine release. Accepted; the alternative
 is the version resolver ruled out in "Out of scope".
 
-**Sushi ID's endpoints arrive late.** Wave 2 builds against a fake; waves 5 to 7 wait. The fake's
+**Sushi ID's endpoints arrive late.** Phase 4 builds against a fake; phases 7 to 9 wait. The fake's
 shapes are written down in the contract directory so the real endpoints have a target.
 
 **The generated forms are ugly.** They are the floor, not the ceiling. The five daily screens are
@@ -231,26 +239,25 @@ drawn by hand from the start, and any form that earns attention is promoted.
 
 ## Phases
 
-Ordered hierarchy first, then width. Each wave states what it waits on; waves that wait on the
-same thing run in parallel. `docs/backlog/README.md` mirrors this table and is where
-status is kept.
+Ordered hierarchy first, then width. Each phase states what it waits on; phases that wait on the
+same thing run in parallel.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| W0 | Documentation skeleton; this document. Waits on nothing. | built |
-| W1a | `cli/` → `sushihub/cli/`; the contract schema; `JsonRenderer`; `hub --describe`; `--json` on every existing command. Waits on 0. | built |
-| W1b | Dependencies follow the modules (see "Two people, one download"); `hub doctor` reports by owner in dependency order; install scripts stop provisioning before a module exists. Waits on 0. | built |
-| W2 | The `binary` form; the marker in `ModuleProfile`; `hub login`, `hub logout`, `hub whoami` against a fake Sushi ID. Waits on 1a. | built |
-| W3 | Sushi ID endpoints, in sushiweb. Waits on none here. | built |
-| W4 | `sushihub/gui`: skeleton, bridge, five screens, generated forms. Waits on 1a; 2 alongside. | built |
-| W5 | `hub add sushiengine` source-or-binary; download, verify, unpack; licence file. Waits on 2, 3. | built |
-| W6 | sushiengine: binary command set; `se editor --project`; runtime licence client. Waits on 5. | planned |
-| W7 | Install scripts fetch the desktop application; both journeys walked end to end. Waits on 4, 6. | planned |
-| W8 | Data packages: `[data.*]` tables, store, verified download and placement, `--no-data`, doctor rows ([DATA_PACKAGES.md](DATA_PACKAGES.md)) | built |
+| 1 | Documentation skeleton; this document. Waits on nothing. | built |
+| 2 | `cli/` → `sushihub/cli/`; the contract schema; `JsonRenderer`; `hub --describe`; `--json` on every existing command. Waits on 1. | built |
+| 3 | Dependencies follow the modules (see "Two people, one download"); `hub doctor` reports by owner in dependency order; install scripts stop provisioning before a module exists. Waits on 1. | built |
+| 4 | The `binary` form; the marker in `ModuleProfile`; `hub login`, `hub logout`, `hub whoami` against a fake Sushi ID. Waits on 2. | built |
+| 5 | Sushi ID endpoints, in sushiweb. Waits on none here. | built |
+| 6 | `sushihub/gui`: skeleton, bridge, five screens, generated forms. Waits on 2; 4 alongside. | built |
+| 7 | `hub add sushiengine` source-or-binary; download, verify, unpack; licence file. Waits on 4, 5. | built |
+| 8 | sushiengine: binary command set; `se editor --project`; runtime licence client. Waits on 7. | planned |
+| 9 | Install scripts fetch the desktop application; both journeys walked end to end. Waits on 6, 8. | planned |
+| 10 | Data packages: `[data.*]` tables, store, verified download and placement, `--no-data`, doctor rows ([DATA_PACKAGES.md](DATA_PACKAGES.md)) | built |
 
-Waves 1a and 1b touch disjoint files: 1a moves `cli/` and adds to `sushicore/sushicore/renderer.py` and
-`cli.py`; 1b edits `setup/factory.py`, `setup/steps.py` and the two install scripts. They land in
-either order. The plans of the landed waves are in the version history.
+Phases 2 and 3 touch disjoint files: phase 2 moves `cli/` and adds to `sushicore/sushicore/renderer.py` and
+`cli.py`; phase 3 edits `setup/factory.py`, `setup/steps.py` and the two install scripts. They land in
+either order. The plans of the landed phases are in the version history.
 
 ### Work
 

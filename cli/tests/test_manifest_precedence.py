@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """A checkout that describes itself, with and without a catalog entry.
 
-This is what wave 6 exists to make true: `hub` knows a module because the module
+This is what phase 7 of the workspace decoupling design exists to make true: `hub` knows a module because the module
 said what it is, not only because `hub` shipped with its name.
 """
 

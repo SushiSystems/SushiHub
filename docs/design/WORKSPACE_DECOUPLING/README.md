@@ -1,13 +1,13 @@
 # Decoupling the hub from the SushiStack checkout
 
-**Status:** Open — waves 0 to 7 built; wave 8 and `st setup` are open
+**Status:** Open — phases 1 to 8 built, phases 9 and 10 planned
 **About:** Decoupling the hub from the SushiStack checkout.
 **Modules:** none
 
 ## Problem
 
-The code references in this section are those of the checkout before the waves landed; the
-landing records are in the waves report.
+The code references in this section are those of the checkout before the phases landed; the
+landing records are in the report of the work that built them.
 
 SushiStack does two jobs from one repository. It is the install path a user runs to get an
 engine and the toolchains under it, and it is the bench a developer works on with several
@@ -46,7 +46,7 @@ in it. Both carry a `sushistack.deps.toml`, and what they declare is small: `sus
 GoogleTest, `sushidsp` for SDL2 and, optionally, intel/llvm's clang++ as a plain C++ compiler.
 The fragment reader refuses a shape it cannot read, such as an array of `[[dependency]]` tables.
 
-## Decision
+## Solution
 
 - SushiStack is the install path plus a thin bench. The user-facing promise stays.
 - The module catalog is closed to outsiders and the door is left open: a module describes
@@ -71,6 +71,10 @@ The fragment reader refuses a shape it cannot read, such as an array of `[[depen
   `sushicore.provision` and `hub` runs the same code over a whole workspace. The engine's binary
   still arrives through `hub` and a licence. Design: the SushiCore repository's
   `docs/design/STANDALONE_PROVISIONING.md`.
+
+## Literature review
+
+None.
 
 ## Design
 
@@ -166,21 +170,21 @@ pinned by `tests/test_add_binary.py`, so a rewrite of it has something to answer
 ## Phases
 
 Hierarchy first: `sushicore` sits under every CLI and moves first; the catalog is fixed before
-anything reading it changes. Waves 6 and 7 run beside the 3-4-5 chain; their file sets are
+anything reading it changes. Phases 7 and 8 run beside the 4-5-6 chain; their file sets are
 disjoint from it.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| W0 | Tests for the five uncovered seams: `workspace_root` and `config_dir` resolution, the `MODULES` catalog and its aliases, `hub init`'s marker and `.gitignore` lines, `hub link`'s write to `modules.local.toml`, and the `sushicore` injection in `_install_module_cli` | built |
-| W1 | `sushicore` in its own repository and on PyPI; all seven consumer CLIs depend on the published package; the path injection deleted. Waits on W0 | built |
-| W2 | `ModuleCatalog` and `catalog.toml` inside the package; `BINARY_MODULE` becomes the `distribution` field; `sushidsp` and `sushitrack` leave the catalog. Waits on W1 | built |
-| W3 | `.sushistack` as a directory holding `workspace.toml`; `defaults.toml` and `manifests/` inside the package; every `hub` command upgrades an old marker. Waits on W2 | built |
-| W4 | `sushihub` on PyPI; the installers bootstrap Python, git and pipx and run `hub init`; `hub sync` upgrades `hub` the way it was installed. Waits on W3 | built |
-| W5 | `sushicore` out of the status table, the fixtures re-recorded from a live `hub`, Linux no longer pointed at a vcpkg tree it never uses. Waits on W4 | built |
-| W6 | `sushi-module.toml`, its reader, and the file in each of the four modules; `hub status` lists what the workspace knows and `hub link` accepts a checkout that names itself. Waits on W2 | built |
-| W7 | `sd setup` provisions sushidsp from its own fragment and hands off to `hub install` inside a workspace; the fragment reader lives in `sushicore`. Waits on W2 | built |
-| W7b | `st setup`, designed and deferred: sushitrack's CLI carries no test suite | planned |
-| W8 | The desktop application distributed: a separate `sushihub-gui` distribution with platform wheels, `pipx install "sushihub[gui]"`, one tag with `sushihub`; `hub gui run` prefers the workspace's build tree and falls back to the installed one. Exit: `hub gui run` opens the application on a machine with no checkout. Waits on W5 | planned |
+| 1 | Tests for the five uncovered seams: `workspace_root` and `config_dir` resolution, the `MODULES` catalog and its aliases, `hub init`'s marker and `.gitignore` lines, `hub link`'s write to `modules.local.toml`, and the `sushicore` injection in `_install_module_cli` | built |
+| 2 | `sushicore` in its own repository and on PyPI; all seven consumer CLIs depend on the published package; the path injection deleted. Waits on 1 | built |
+| 3 | `ModuleCatalog` and `catalog.toml` inside the package; `BINARY_MODULE` becomes the `distribution` field; `sushidsp` and `sushitrack` leave the catalog. Waits on 2 | built |
+| 4 | `.sushistack` as a directory holding `workspace.toml`; `defaults.toml` and `manifests/` inside the package; every `hub` command upgrades an old marker. Waits on 3 | built |
+| 5 | `sushihub` on PyPI; the installers bootstrap Python, git and pipx and run `hub init`; `hub sync` upgrades `hub` the way it was installed. Waits on 4 | built |
+| 6 | `sushicore` out of the status table, the fixtures re-recorded from a live `hub`, Linux no longer pointed at a vcpkg tree it never uses. Waits on 5 | built |
+| 7 | `sushi-module.toml`, its reader, and the file in each of the four modules; `hub status` lists what the workspace knows and `hub link` accepts a checkout that names itself. Waits on 3 | built |
+| 8 | `sd setup` provisions sushidsp from its own fragment and hands off to `hub install` inside a workspace; the fragment reader lives in `sushicore`. Waits on 3 | built |
+| 9 | `st setup`, designed and deferred: sushitrack's CLI carries no test suite | planned |
+| 10 | The desktop application distributed: a separate `sushihub-gui` distribution with platform wheels, `pipx install "sushihub[gui]"`, one tag with `sushihub`; `hub gui run` prefers the workspace's build tree and falls back to the installed one. Exit: `hub gui run` opens the application on a machine with no checkout. Waits on 6 | planned |
 
 ### Work
 

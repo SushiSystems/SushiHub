@@ -2,7 +2,7 @@
 checker = "documentation/check_docs_truth.py"
 rule = "rule_cited_paths"
 path = "cli/README.md"
-count = 6
+count = 2
 backlog = "B-60"
 
 [[finding]]

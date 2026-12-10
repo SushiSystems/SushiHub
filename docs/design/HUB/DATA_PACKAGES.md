@@ -1,7 +1,5 @@
 # Data packages
 
-**Status:** Shipped — 2026-11-10
-
 A module's tests and tools need large reference files that do not belong in git: sushiengine's
 DE440 ephemeris, the EGM2008 gravity coefficients and full-resolution GRIB2 analyses. Today each
 module fetches them its own way or not at all, and the tests that need them skip. The owner ruled
@@ -82,4 +80,4 @@ any dependency change.
 
 | Id | Phase | Waits on |
 | --- | --- | --- |
-| W8 | `[data.*]` tables read from the fragments; the store; download, verify, place; `--no-data`; `hub doctor` rows; tests against a local HTTP server | nothing |
+| 10 | `[data.*]` tables read from the fragments; the store; download, verify, place; `--no-data`; `hub doctor` rows; tests against a local HTTP server | nothing |

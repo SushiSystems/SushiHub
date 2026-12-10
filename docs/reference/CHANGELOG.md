@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-10 — docs: Rewrote the wave ids of the hub, decoupling and GPU designs in six backlog rows and a test docstring to phase numbers, and lowered the `cli/README.md` known finding to 2.
+- 2026-12-10 — tools: Required sushicore 0.23.0, dropped the `Backlog:` commit line and `K_TRAILER_SINCE`, and moved the design topics to six sections with phases 1 to n (`docs/design/`).
 - 2026-12-06 — cli: Made `hub bump sushicore` and `hub pin sushicore` write `sushicore>=<version>` and set `K_TOOLING_MINIMUM_VERSION` to it, and dropped the removed shared-tools sync and its Sync column (B-71, `core_pin.py`).
 - 2026-12-02 — cli: Took sushicore's public provision names in place of its deprecated and underscore ones, and asked the Windows LLVM question through the hub console (`cli/sushihub/services/setup.py`).
 - 2026-12-02 — cli: Required Python 3.11, read TOML with the standard `tomllib` and dropped `tomli`; CI tests on 3.11 and 3.13 (`cli/pyproject.toml`).

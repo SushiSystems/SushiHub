@@ -1,6 +1,6 @@
 # GPU backend provisioning: one brick per vendor, one branch per operating system
 
-**Status:** Open — P1 to P4 built; R1, E1 and X are open
+**Status:** Open — phases 1 to 4 built, phases 5 to 7 planned
 **About:** GPU backend provisioning: one brick per vendor, one branch per operating system.
 **Modules:** none
 
@@ -21,7 +21,7 @@ Adding a vendor or an operating system touches all three places and every chain 
 The need comes from SushiEngine's `docs/design/SYCL_VULKAN_INTEROP.md` section 10 and the spike
 report `2026_09_14_CUDA_ADAPTER_SPIKE.md` among that repository's agent documents.
 
-## Decision
+## Solution
 
 A GPU backend answers three questions, and nothing outside the backend asks them another way.
 
@@ -34,12 +34,20 @@ A GPU backend answers three questions, and nothing outside the backend asks them
 A backend that has no answer for a platform says so; it does not pretend. Every loop over
 backends treats "not provided on this platform" as an ordinary outcome, not an error.
 
-The P1 to P4 bricks live in sushicore as `sushicore/provision/gpu/` (`backend.py`, `registry.py`,
+The bricks of phases 1 to 4 live in sushicore as `sushicore/provision/gpu/` (`backend.py`, `registry.py`,
 `compiler_identity.py`, `adapter_builder.py`, `provisioning.py`, `cuda.py`, `rocm.py`,
 `level_zero.py`, `windows_installer.py`), and the files of the same names under
 `cli/sushihub/setup/gpu_backends/` re-export them. The provision steps call
 `provision_gpu_adapters` after the SYCL toolchains on Windows and Linux. The GPU component is on
 by default and provisions the vendor `detect_gpu_vendor` reports.
+
+## Literature review
+
+- NVIDIA, *CUDA Installation Guide for Microsoft Windows*
+  (<https://docs.nvidia.com/cuda/cuda-installation-guide-microsoft-windows/index.html>). Taken: the
+  silent `-s` switch and the versioned subpackage names (`nvcc_<version>`, `cudart_<version>`)
+  that `cuda.py` passes to the network installer. The guide maps no files to subpackages, which
+  leaves the first point under "Not verified" open.
 
 ## Design
 
@@ -131,13 +139,13 @@ CUDA toolkit binary is staged.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| P1 | `backend.py`, `registry.py`, `compiler_identity.py`, and the fake-spec tests. Exit: the registry and identity tests pass | built |
-| P2 | `cuda.py`, `rocm.py`, `level_zero.py`, with the Linux code moved in unchanged. Exit: the Linux behaviour is identical; the Windows CUDA locator tests pass | built |
-| P3 | `adapter_builder.py` and its tests with a fake runner. Exit: the builder test passes for the CUDA spec and the fake spec | built |
-| P4 | Install step wiring on Windows and Linux; docs. Exit: `hub install` on the RTX 3080 Ti puts `ur_adapter_cuda.dll` and `umf.dll` in `llvm-sycl/bin` | built |
-| R1 | SushiRuntime locate functions, `DetectGpu.cmake` loop, `--cuda-path`, bundle order, docs. Exit: `sr build` reports `SR_GPU_BACKEND_RESOLVED=cuda`; `Unit_NvidiaTopologyTest` runs and passes | planned |
-| E1 | SushiEngine `umf` staging role. Exit: `se build` stages `umf.dll`; the interop device-tier test runs | planned |
-| X | ROCm or Level Zero filled on real hardware. Exit: its locator bodies and one test; no other file changes | planned |
+| 1 | `backend.py`, `registry.py`, `compiler_identity.py`, and the fake-spec tests. Exit: the registry and identity tests pass | built |
+| 2 | `cuda.py`, `rocm.py`, `level_zero.py`, with the Linux code moved in unchanged. Exit: the Linux behaviour is identical; the Windows CUDA locator tests pass | built |
+| 3 | `adapter_builder.py` and its tests with a fake runner. Exit: the builder test passes for the CUDA spec and the fake spec | built |
+| 4 | Install step wiring on Windows and Linux; docs. Exit: `hub install` on the RTX 3080 Ti puts `ur_adapter_cuda.dll` and `umf.dll` in `llvm-sycl/bin` | built |
+| 5 | SushiRuntime locate functions, `DetectGpu.cmake` loop, `--cuda-path`, bundle order, docs. Exit: `sr build` reports `SR_GPU_BACKEND_RESOLVED=cuda`; `Unit_NvidiaTopologyTest` runs and passes | planned |
+| 6 | SushiEngine `umf` staging role. Exit: `se build` stages `umf.dll`; the interop device-tier test runs | planned |
+| 7 | ROCm or Level Zero filled on real hardware. Exit: its locator bodies and one test; no other file changes | planned |
 
 ### Work
 
@@ -147,5 +155,5 @@ No open work.
 
 ## Open questions
 
-- `hub install` has not been run against the P4 wiring on real hardware.
+- `hub install` has not been run against the phase 4 wiring on real hardware.
 - The two unverified points under Failure.
