@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-10 — tools: Removed the pre-commit hook; the checkers run through `python -m sushicore.tools check .` and CI, and the commit-msg hook stays (`tools/hooks/`).
 - 2026-12-10 — docs: Rewrote the wave ids of the hub, decoupling and GPU designs in six backlog rows and a test docstring to phase numbers, and lowered the `cli/README.md` known finding to 2.
 - 2026-12-10 — tools: Required sushicore 0.23.0, dropped the `Backlog:` commit line and `K_TRAILER_SINCE`, and moved the design topics to six sections with phases 1 to n (`docs/design/`).
 - 2026-12-06 — cli: Made `hub bump sushicore` and `hub pin sushicore` write `sushicore>=<version>` and set `K_TOOLING_MINIMUM_VERSION` to it, and dropped the removed shared-tools sync and its Sync column (B-71, `core_pin.py`).
