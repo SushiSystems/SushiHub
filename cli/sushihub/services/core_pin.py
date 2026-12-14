@@ -23,9 +23,12 @@ K_LIBRARY = "sushicore"
 #: A release number, with or without the leading `v` of its tag.
 K_VERSION = re.compile(r"v?(\d+\.\d+\.\d+)")
 
-#: The `sushicore` requirement, any operator, optional `,<bound>`: group 1 version, group 2 bound.
+#: The `sushicore` requirement with any extras and operator: group 1 version, group 2 bound.
 K_REQUIREMENT = re.compile(
-    r'"sushicore\s*(?:==|>=|<=|~=|>|<)\s*([0-9][^"\s,;]*)(?:\s*,\s*<\s*([0-9][^"\s,;]*))?"')
+    r'"sushicore(?:\[[^\]"]*\])?\s*(?:==|>=|<=|~=|>|<)\s*([0-9][^"\s,;]*)(?:\s*,\s*<\s*([0-9][^"\s,;]*))?"')
+
+#: The extras of a `sushicore` requirement, such as `[release]`: group 1.
+K_EXTRAS = re.compile(r'"sushicore(\[[^\]"]*\])')
 
 #: Where a module keeps the requirements of its CLI.
 K_PYPROJECT = Path("cli") / "pyproject.toml"
@@ -37,12 +40,22 @@ K_SETTINGS = Path("tools") / "settings.py"
 K_MINIMUM = re.compile(r"^(K_TOOLING_MINIMUM_VERSION\s*=\s*)(['\"])[^'\"]*\2", re.MULTILINE)
 
 
-def moved_requirement(version: str) -> str:
+def moved_requirement(version: str, extras: str = "") -> str:
     """Return the quoted requirement a `sushicore` pin becomes at *version*: the lower bound only.
 
     An upper bound forces a release on every sushicore release, so no form keeps one.
+
+    Args:
+        version: The release the requirement names.
+        extras: The extras the requirement keeps, such as `[release]`; none when empty.
     """
-    return f'"sushicore>={version}"'
+    return f'"sushicore{extras}>={version}"'
+
+
+def moved_match(found: re.Match[str], version: str) -> str:
+    """Return the requirement *found*, a match of :data:`K_REQUIREMENT`, becomes at *version*."""
+    extras = K_EXTRAS.match(found.group(0))
+    return moved_requirement(version, extras.group(1) if extras else "")
 
 
 def rewrite_requirement(text: str, version: str) -> str:
@@ -53,7 +66,7 @@ def rewrite_requirement(text: str, version: str) -> str:
     """
     if K_REQUIREMENT.search(text) is None:
         raise ValueError("no sushicore requirement")
-    return K_REQUIREMENT.sub(lambda _: moved_requirement(version), text)
+    return K_REQUIREMENT.sub(lambda found: moved_match(found, version), text)
 
 
 def move_minimum(checkout: Path, version: str) -> None:
@@ -81,7 +94,7 @@ def move_core_pin(root: Path, version: str, dry_run: bool) -> list[tuple[str, st
             continue
         text = pyproject.read_bytes().decode("utf-8")
         found = K_REQUIREMENT.search(text)
-        if found is None or found.group(0) == moved_requirement(version):
+        if found is None or found.group(0) == moved_match(found, version):
             continue
         if not dry_run:
             pyproject.write_bytes(rewrite_requirement(text, version).encode("utf-8"))

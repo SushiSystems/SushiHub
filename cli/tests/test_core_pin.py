@@ -43,6 +43,13 @@ def test_rewrite_sets_the_lower_bound_whatever_the_form_was(operator):
 
 
 @pytest.mark.small
+def test_rewrite_keeps_the_extras_of_the_requirement():
+    """`sushicore[release]>=0.24.0` becomes `sushicore[release]>=0.25.0`."""
+    text = K_TEXT.replace("sushicore{operator}", "sushicore[release]{operator}").format(operator=">=0.24.0")
+    assert '"sushicore[release]>=0.25.0"' in core_pin.rewrite_requirement(text, "0.25.0")
+
+
+@pytest.mark.small
 def test_a_range_requirement_is_read_with_its_lower_bound():
     """`>=0.10.4,<0.11` is found and reads 0.10.4."""
     text = K_TEXT.format(operator=">=0.10.4,<0.11")

@@ -156,7 +156,7 @@ def _core_targets(root: Path, version: str) -> list[_Target]:
         found = core_pin.K_REQUIREMENT.search(text)
         if found is not None:
             targets.append(_Target(name, checkout, pyproject, found.group(0).strip('"'),
-                                   core_pin.moved_requirement(version).strip('"')))
+                                   core_pin.moved_match(found, version).strip('"')))
         elif _takes_core_tools(checkout):
             targets.append(_Target(name, checkout, None, "tools only", f"tools {version}"))
     return targets
