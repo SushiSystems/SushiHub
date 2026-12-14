@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-10 — cli: Added `hub status --verify`, which proves each binary install against its signed manifest and exits 1 on a refusal; `binary.verified` is null without the flag (`status_report.py`).
 - 2026-12-10 — tooling: Required sushicore 0.24.0, which removes the pre-commit hook (`cli/pyproject.toml`, `tools/settings.py`).
 - 2026-12-10 — tools: Removed the pre-commit hook; the checkers run through `python -m sushicore.tools check .` and CI, and the commit-msg hook stays (`tools/hooks/`).
 - 2026-12-10 — docs: Rewrote the wave ids of the hub, decoupling and GPU designs in six backlog rows and a test docstring to phase numbers, and lowered the `cli/README.md` known finding to 2.

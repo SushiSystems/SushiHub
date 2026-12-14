@@ -14,6 +14,7 @@ from pathlib import Path
 from sushicore.release_manifest import (
     Ed25519Signer,
     Ed25519Verifier,
+    InstallAdditions,
     ReleaseSigner,
     generate_key_pair,
     seal_release,
@@ -56,18 +57,21 @@ def zip_bytes(members: dict[str, str]) -> bytes:
     return buffer.getvalue()
 
 
-def seal_tree(root: Path, signer: ReleaseSigner | None, **fields: str) -> None:
+def seal_tree(root: Path, signer: ReleaseSigner | None, additions: InstallAdditions | None = None,
+              **fields: str) -> None:
     """Write the payload file under *root* and seal the tree with *signer*.
 
     Args:
         signer: Signs the manifest; None leaves it unsigned.
+        additions: What the manifest says a placed install gains; none when None.
         fields: Overrides of :data:`K_FIELDS`.
     """
     named = {**K_FIELDS, **fields}
     payload = root / K_PAYLOAD[0]
     payload.parent.mkdir(parents=True, exist_ok=True)
     payload.write_text(K_PAYLOAD[1], encoding="utf-8", newline="")
-    seal_release(root, named["product"], named["version"], named["platform"], K_BUNDLED, signer)
+    seal_release(root, named["product"], named["version"], named["platform"], K_BUNDLED, signer,
+                 additions or InstallAdditions())
 
 
 def release_members(signer: ReleaseSigner | None = None, **fields: str) -> dict[str, str]:

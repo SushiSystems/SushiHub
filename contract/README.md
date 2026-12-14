@@ -48,6 +48,12 @@ and Modules screens draw from it. Every key is always present. A fact `hub` coul
 and `pip show sushicore` answers the version question. A consumer that still looks for the row
 finds nothing and must not read the absence as an error.
 
+`binary.verified` says whether a binary install is the release its publisher signed, apart from
+the licence file and `local/` its manifest names. It is `null` unless `hub status --verify` ran,
+and `null` with a warning when the build carries no release key. Under `--verify` it is false when
+a sealed file changed, went missing or an unnamed file appeared (one warning names it), and the
+command exits 1.
+
 Plain `hub status` reads the disk and never the network, so `ahead` and `behind` count against
 the last fetch. `hub status --check-updates` is the one online form: it fetches every checkout
 first and asks Sushi Account for every binary install's latest release, sets `checked_updates` to

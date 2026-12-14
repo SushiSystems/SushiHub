@@ -6,21 +6,28 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import subprocess
 from pathlib import Path
 
 import jsonschema
 import pytest
+from typer.testing import CliRunner
 
-from sushihub.services import status_report
+from sushicore.release_manifest import InstallAdditions, ReleaseVerifier
+
+from sushihub.cli import app
+from sushihub.services import release_key, status_report
+from sushihub.services.release_key import K_NO_KEY, verifier_for
 from sushihub.services.hub_install import ALIAS_MARKER
 from sushihub.services.identity import SushiAccount
 from sushihub.services.catalog import CATALOG
 from sushihub.services.token_store import MemoryStore
 
 from .support.fake_account_server import signed_in
-from .support.release_files import binary_install
+from .support.release_files import (K_PUBLISHER_PUBLIC, binary_install, publisher_signer,
+                                    publisher_verifier, seal_tree)
 from .support.workspace_files import workspace_at
 
 pytestmark = pytest.mark.medium
@@ -115,7 +122,8 @@ def test_a_binary_row_carries_its_platform_and_licence_expiry(tmp_path, monkeypa
 
     row = _offline_rows(tmp_path)["sushiengine"]
 
-    assert row["binary"] == {"platform": "windows-x64", "licence_expires_at": None}
+    assert row["binary"] == {"platform": "windows-x64", "licence_expires_at": None,
+                             "verified": None}
     assert row["source"] is None
     assert row["latest_version"] is None
 
@@ -162,3 +170,112 @@ def test_a_refused_check_leaves_one_warning_naming_the_module(tmp_path, monkeypa
 
     assert len(report.warnings) == 1
     assert report.warnings[0].startswith("sushiengine: ")
+
+
+def _binary_row(tmp_path, monkeypatch, change) -> tuple[dict, list[str]]:
+    """Return the sushiengine row and the warnings after *change* edits the placed install."""
+    root = workspace_at(tmp_path / "ws", monkeypatch)
+    binary_install(root / "sushiengine")
+    change(root / "sushiengine")
+    report = status_report.build_status(home=tmp_path, client_factory=_never_called, verify=True,
+                                        verifier=publisher_verifier)
+    return _checked_row(report, "sushiengine"), report.warnings
+
+
+def test_a_changed_sealed_file_leaves_the_install_unverified_with_a_warning(tmp_path, monkeypatch):
+    row, warnings = _binary_row(
+        tmp_path, monkeypatch,
+        lambda root: (root / "bin" / "se.txt").write_text("tampered", encoding="utf-8"))
+
+    assert row["binary"]["verified"] is False
+    assert len(warnings) == 1
+    assert warnings[0].startswith("sushiengine: the install is refused")
+    assert "bin/se.txt" in warnings[0]
+
+
+def test_a_file_the_manifest_does_not_name_leaves_the_install_unverified(tmp_path, monkeypatch):
+    row, _ = _binary_row(tmp_path, monkeypatch,
+                         lambda root: (root / "extra.dll").write_bytes(b"x"))
+
+    assert row["binary"]["verified"] is False
+
+
+def test_the_licence_file_and_local_folder_a_manifest_names_leave_it_verified(
+        tmp_path, monkeypatch):
+    root = workspace_at(tmp_path / "ws", monkeypatch)
+    seal_tree(root / "sushiengine", publisher_signer(), product="sushiengine",
+              additions=InstallAdditions(files=frozenset({"sushi-licence.jwt"}),
+                                         folders=frozenset({"local"})))
+    (root / "sushiengine" / "sushi-licence.jwt").write_text("token", encoding="utf-8")
+    (root / "sushiengine" / "local").mkdir()
+    (root / "sushiengine" / "local" / "state.db").write_bytes(b"state")
+
+    report = status_report.build_status(home=tmp_path, client_factory=_never_called, verify=True,
+                                        verifier=publisher_verifier)
+
+    assert _checked_row(report, "sushiengine")["binary"]["verified"] is True
+    assert report.warnings == []
+
+
+def test_a_build_with_no_release_key_gives_no_verdict_and_says_so(tmp_path, monkeypatch):
+    root = workspace_at(tmp_path / "ws", monkeypatch)
+    binary_install(root / "sushiengine")
+
+    report = status_report.build_status(home=tmp_path, client_factory=_never_called, verify=True,
+                                        verifier=lambda: verifier_for(""))
+
+    assert _checked_row(report, "sushiengine")["binary"]["verified"] is None
+    assert report.warnings == [
+        f"sushiengine: the install was not verified: {K_NO_KEY}"]
+
+
+def test_without_verify_nothing_is_hashed_and_the_verdict_is_null_without_a_warning(
+        tmp_path, monkeypatch):
+    root = workspace_at(tmp_path / "ws", monkeypatch)
+    binary_install(root / "sushiengine")
+    (root / "sushiengine" / "bin" / "se.txt").write_text("tampered", encoding="utf-8")
+
+    def never_built() -> ReleaseVerifier:
+        pytest.fail("the plain status built a verifier")
+
+    report = status_report.build_status(home=tmp_path, client_factory=_never_called,
+                                        verifier=never_built)
+
+    assert _checked_row(report, "sushiengine")["binary"]["verified"] is None
+    assert report.warnings == []
+
+
+def test_the_refused_modules_are_the_binary_rows_whose_verdict_is_false():
+    payload = {"modules": [
+        {"name": "a", "binary": {"verified": False}}, {"name": "b", "binary": {"verified": True}},
+        {"name": "c", "binary": {"verified": None}}, {"name": "d", "binary": None}]}
+
+    assert status_report.refused_modules(payload) == ["a"]
+
+
+def _status_exit(tmp_path, monkeypatch, args, tamper):
+    """Run `hub status` with the test publisher's key shipped; return its exit code."""
+    root = workspace_at(tmp_path / "ws", monkeypatch)
+    binary_install(root / "sushiengine")
+    if tamper:
+        (root / "sushiengine" / "bin" / "se.txt").write_text("tampered", encoding="utf-8")
+    monkeypatch.setattr(release_key, "shipped_public_key",
+                        lambda: base64.b64encode(K_PUBLISHER_PUBLIC).decode("ascii"))
+    monkeypatch.setenv("HOME", str(tmp_path))
+    return CliRunner().invoke(app, ["status", *args]).exit_code
+
+
+def test_status_verify_exits_one_for_a_refused_install(tmp_path, monkeypatch):
+    assert _status_exit(tmp_path, monkeypatch, ["--verify"], tamper=True) == 1
+
+
+def test_status_verify_exits_zero_for_a_verified_install(tmp_path, monkeypatch):
+    assert _status_exit(tmp_path, monkeypatch, ["--verify"], tamper=False) == 0
+
+
+def test_plain_status_exits_zero_even_for_a_changed_install(tmp_path, monkeypatch):
+    assert _status_exit(tmp_path, monkeypatch, [], tamper=True) == 0
+
+
+def test_an_unknown_status_option_is_a_usage_error_apart_from_a_refusal(tmp_path, monkeypatch):
+    assert _status_exit(tmp_path, monkeypatch, ["--no-such-option"], tamper=False) == 2

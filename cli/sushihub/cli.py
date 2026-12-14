@@ -154,7 +154,8 @@ def home():
     "status",
     rich_help_panel=K_WORKSPACE,
     epilog="hub status\n"
-           "hub status --check-updates  # Fetch each checkout first",
+           "hub status --check-updates  # Fetch each checkout first\n"
+           "hub status --verify  # Prove each binary install against its manifest",
 )
 def status(
     json_output: bool = typer.Option(
@@ -162,18 +163,22 @@ def status(
     check_updates: bool = typer.Option(
         False, "--check-updates",
         help="Fetch every checkout and ask Sushi Account for newer releases first."),
+    verify: bool = typer.Option(
+        False, "--verify",
+        help="Prove each binary install is the release its publisher signed; exit 1 if not."),
 ):
     """Show which modules are cloned and whether dependencies are present."""
     if json_output:
         console.set_machine(True)
-    report = status_report.build_status(check_updates)
+    report = status_report.build_status(check_updates, verify=verify)
     for warning in report.warnings:
         console.warn(warning)
     home = find_workspace_root()
     for copy in fetched_sources_svc.unused_copies(home) if home is not None else []:
         console.warn(f"{copy.name} {copy.version}: fetched to {copy.path}, pinned by no module; "
                      "`hub clean` removes it.")
-    _finish(status_report.render(report.payload), report.payload)
+    refused = status_report.refused_modules(report.payload)
+    _finish(status_report.render(report.payload) or int(bool(refused)), report.payload)
 
 
 def checkout_root(start: Path | None = None) -> Path:

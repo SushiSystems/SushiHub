@@ -19,7 +19,9 @@ from sushicore.release_manifest import (
     K_FILE_NAME,
     ReleaseManifest,
     ReleaseManifestError,
+    ReleaseVerifier,
     read_release_manifest,
+    verify_release,
 )
 
 from .catalog import CATALOG, Module
@@ -50,6 +52,27 @@ def read_release(root: Path) -> ReleaseManifest | None:
         return read_release_manifest(root / K_FILE_NAME)
     except ReleaseManifestError:
         return None
+
+
+def verification_refusal(root: Path, verifier: ReleaseVerifier) -> str | None:
+    """Prove the placed install at *root* is the release its publisher signed.
+
+    The manifest's signed ``install_additions``, the licence file and ``local/``, are excused;
+    any other changed, missing or unnamed file is a refusal.
+
+    Args:
+        root: Directory of a binary install.
+        verifier: Accepts the publisher's signature alone.
+
+    Returns:
+        None when the install verifies, else the reason ``verify_release`` gave, which names no
+        path outside the install.
+    """
+    try:
+        verify_release(root, verifier)
+    except ReleaseManifestError as refused:
+        return str(refused)
+    return None
 
 
 def is_binary(root: Path) -> bool:

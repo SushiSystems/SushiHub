@@ -44,7 +44,7 @@ two see "Machine-readable output".
 | `hub pin <library> <version> [--commit HASH] [--dry-run]` | Move one Sushi library's `[sushisystems.<library>]` pin in every module of the workspace that pins it, to the release tag and the commit it points at. `--commit` names the commit when the repository is out of reach. Commit each module afterwards. `hub pin sushicore <version>` sets `sushicore>=<version>` (the lower bound only, whatever form the requirement had) in the `cli/pyproject.toml` of every module of the workspace and of the hub, since `sushicore` is a Python package, and moves `K_TOOLING_MINIMUM_VERSION` in each `tools/settings.py` to the same version. |
 | `hub pins [--json] [--latest]` | List, per Sushi library, the version each module of the workspace pins, read from the `[sushisystems.<library>]` tables and, for `sushicore`, from the requirement in each `cli/pyproject.toml` (a split compares the version the requirement names). A library pinned at more than one version gets a line naming the modules, and the command exits 1; otherwise it exits 0. `--latest` adds a Latest column, the highest `vX.Y.Z` tag of the library's repository, read with `git ls-remote --tags`. `--json` prints the pins and splits. |
 | `hub bump <library> <tag> [--dry-run] [--skip MODULE]... [--only MODULE]...` | Move one Sushi library to a release tag in every module of the workspace that takes it, lowest tier first. For `sushicore` it writes `sushicore>=<version>` in each `cli/pyproject.toml` and sets `K_TOOLING_MINIMUM_VERSION` in each `tools/settings.py` to the same version, so `check_sushicore_pin` passes. After each move the module's `sushicore.tools.check_all` runs, and the command exits 1 when one fails. Nothing is committed. `--dry-run` lists the modules and changes nothing. `--skip` leaves a module untouched and `--only` moves just the modules named; either prints the others as skipped. For `sushicore` it also reaches repositories beside the module checkouts whose tools come from sushicore, and the To column shows the requirement it writes. |
-| `hub status [--json] [--check-updates]` | Which modules are present, in which form, on which branch and how far from upstream, and whether dependencies are installed. It reads the disk only; `--check-updates` first fetches every checkout and asks Sushi Account for each binary install's latest release. Its `--json` is the global flag under another name, kept for scripts written against the old spelling. |
+| `hub status [--json] [--check-updates] [--verify]` | Which modules are present, in which form, on which branch and how far from upstream, and whether dependencies are installed. It reads the disk only; `--verify` hashes each binary install and proves it against its signed manifest, and exits 1 when one is refused; `--check-updates` first fetches every checkout and asks Sushi Account for each binary install's latest release. Its `--json` is the global flag under another name, kept for scripts written against the old spelling. |
 | `hub doctor` | Check tools, compilers, dependencies and data packages; report what is missing. A data package is listed with its owner as `OK`, `MISSING` or `CORRUPT`. |
 | `hub remove [--gpu] [--all] [--dry-run] [--yes]` | Remove installed dependencies. `--all` removes the whole `dependencies/` tree and asks first unless `--yes` is given. |
 | `hub clean [--dry-run]` | Remove each library copy a module's own `setup` fetched under `<sushicore home>/sources/` that no module of the workspace pins any more. `hub status` lists them. |
@@ -174,8 +174,10 @@ publisher's public key is `sushihub/release_key.toml`; a build whose file holds 
 every release with `this Hub build carries no release key, so it installs no release`.
 
 `sushi-release.json` is what makes the directory a binary install, and `hub status` reads the
-version out of it through `sushicore.release_manifest` ("binary 1.4.2"), without checking the
-signature again. Beside it `hub` writes `sushi-licence.jwt`, the licence token Sushi Account issued,
+version out of it through `sushicore.release_manifest` ("binary 1.4.2") and, only under
+`hub status --verify`, verifies the placed install against it: `binary.verified` is false, with one
+warning and exit code 1, when a sealed file changed or went missing or an unnamed file appeared.
+Without the flag it is null and nothing is hashed. Beside it `hub` writes `sushi-licence.jwt`, the licence token Sushi Account issued,
 which the engine reads at start-up and verifies offline against Sushi Account's JWKS. `hub` asks for
 that token before it downloads anything, so an account that holds no licence is refused with the
 workspace, and any earlier install, untouched.
@@ -496,9 +498,12 @@ The manifest's name and format are `sushicore.release_manifest`'s: `K_FILE_NAME`
 and `read_release` reads it with that package's `read_release_manifest`. `K_FILE_NAME` has the same
 value as `sushicore.profile.RELEASE_MANIFEST`, which is how a module's own CLI finds a binary root;
 `tests/test_presence.py` pins the two together so neither can drift. `read_release` does not
-verify the signature: `install_release` verified the tree before placing it, and the licence file
-`hub` writes beside the manifest afterwards is a file the manifest does not name, so a second
-`verify_release` over a placed install would refuse it.
+verify the signature. `verification_refusal` does: it runs sushicore's `verify_release` over a
+placed install and returns the refusal text, or None. The manifest names what a placed install
+gains in its signed `install_additions`, the licence file `hub` writes beside it and `local/`, and
+`verify_release` excuses exactly those once the signature holds; any other changed, missing or
+unnamed file is refused. `hub status --verify` calls it for each binary install; plain
+`hub status` does not, because it hashes the install's whole tree.
 
 ### `sushihub/services/releases.py`
 

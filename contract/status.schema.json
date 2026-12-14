@@ -42,9 +42,13 @@
             "type": ["object", "null"],
             "properties": {
               "platform": {"type": "string"},
-              "licence_expires_at": {"type": ["string", "null"]}
+              "licence_expires_at": {"type": ["string", "null"]},
+              "verified": {
+                "type": ["boolean", "null"],
+                "description": "Null unless `hub status --verify` ran, or when the build carries no release key; false when a sealed file changed, went missing or an unnamed file appeared."
+              }
             },
-            "required": ["platform", "licence_expires_at"],
+            "required": ["platform", "licence_expires_at", "verified"],
             "additionalProperties": false
           },
           "latest_version": {"type": ["string", "null"]}

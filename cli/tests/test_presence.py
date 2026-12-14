@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 import sushicore.profile
 from sushicore.console_memory import RecordingConsole
-from sushicore.release_manifest import K_FILE_NAME
+from sushicore.release_manifest import K_FILE_NAME, InstallAdditions
 
 from sushihub.services import modules, presence, status_report
 from sushihub.services.identity import Account, ReleaseInfo
@@ -23,7 +23,7 @@ from sushihub.setup.pipeline import InstallContext
 
 from .conftest import MemorySource, dep
 from .support.console_text import printed
-from .support.release_files import binary_install, publisher_signer, seal_tree
+from .support.release_files import binary_install, publisher_signer, publisher_verifier, seal_tree
 from .support.workspace_files import workspace_at
 
 
@@ -208,3 +208,28 @@ def test_a_binary_module_contributes_no_dependency_fragment(tmp_path, monkeypatc
     _write_fragment(root, "sushiruntime")
     owners = {owner for _, owner in dependency_source.manifest_sources()}
     assert owners & {"sushiruntime", "sushiengine"} == {"sushiruntime"}
+
+
+@pytest.mark.medium
+def test_a_sealed_install_has_no_verification_refusal(tmp_path):
+    binary_install(tmp_path)
+    assert presence.verification_refusal(tmp_path, publisher_verifier()) is None
+
+
+@pytest.mark.medium
+def test_a_changed_sealed_file_is_a_verification_refusal(tmp_path):
+    binary_install(tmp_path)
+    (tmp_path / "bin" / "se.txt").write_text("changed", encoding="utf-8")
+    assert "bin/se.txt: changed" in presence.verification_refusal(tmp_path, publisher_verifier())
+
+
+@pytest.mark.medium
+def test_the_additions_a_manifest_names_are_not_refused_and_others_are(tmp_path):
+    seal_tree(tmp_path, publisher_signer(),
+              InstallAdditions(files=frozenset({"sushi-licence.jwt"}), folders=frozenset({"local"})))
+    (tmp_path / "sushi-licence.jwt").write_text("token", encoding="utf-8")
+    (tmp_path / "local").mkdir()
+    (tmp_path / "local" / "state.db").write_bytes(b"s")
+    assert presence.verification_refusal(tmp_path, publisher_verifier()) is None
+    (tmp_path / "local.txt").write_bytes(b"s")
+    assert "local.txt: not named" in presence.verification_refusal(tmp_path, publisher_verifier())
