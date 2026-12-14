@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-14 — gpu: Removed the five `gpu_backends` re-export shims nothing imported (B-85).
 - 2026-12-14 — tooling: Required sushicore 0.25.0, whose release manifest `hub status --verify` needs (`cli/pyproject.toml`, `tools/settings.py`).
 - 2026-12-14 — hub: Made `hub bump` and `hub pin` move a sushicore requirement that names extras, such as `sushicore[release]`, and keep the extras (`core_pin.py`).
 - 2026-12-10 — cli: Added `hub status --verify`, which proves each binary install against its signed manifest and exits 1 on a refusal; `binary.verified` is null without the flag (`status_report.py`).

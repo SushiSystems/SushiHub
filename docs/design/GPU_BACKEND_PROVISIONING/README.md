@@ -36,8 +36,8 @@ backends treats "not provided on this platform" as an ordinary outcome, not an e
 
 The bricks of phases 1 to 4 live in sushicore as `sushicore/provision/gpu/` (`backend.py`, `registry.py`,
 `compiler_identity.py`, `adapter_builder.py`, `provisioning.py`, `cuda.py`, `rocm.py`,
-`level_zero.py`, `windows_installer.py`), and the files of the same names under
-`cli/sushihub/setup/gpu_backends/` re-export them. The provision steps call
+`level_zero.py`, `windows_installer.py`), and `cli/sushihub/setup/gpu_backends/` re-exports
+`backend.py`, `registry.py`, `cuda.py` and `provisioning.py`, the ones hub imports. The provision steps call
 `provision_gpu_adapters` after the SYCL toolchains on Windows and Linux. The GPU component is on
 by default and provisions the vendor `detect_gpu_vendor` reports.
 
