@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-14 — tooling: Required sushicore 0.25.1, whose unlinked checker no longer reports vendored, harness, route and excused files (`cli/pyproject.toml`, `tools/settings.py`).
 - 2026-12-14 — gpu: Removed the five `gpu_backends` re-export shims nothing imported (B-85).
 - 2026-12-14 — tooling: Required sushicore 0.25.0, whose release manifest `hub status --verify` needs (`cli/pyproject.toml`, `tools/settings.py`).
 - 2026-12-14 — hub: Made `hub bump` and `hub pin` move a sushicore requirement that names extras, such as `sushicore[release]`, and keep the extras (`core_pin.py`).
