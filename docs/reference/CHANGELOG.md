@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-15 — tooling: Required sushicore 0.25.2, whose unlinked checker keeps each stack's rules in its adapters (`cli/pyproject.toml`, `tools/settings.py`).
 - 2026-12-14 — tooling: Required sushicore 0.25.1, whose unlinked checker no longer reports vendored, harness, route and excused files (`cli/pyproject.toml`, `tools/settings.py`).
 - 2026-12-14 — gpu: Removed the five `gpu_backends` re-export shims nothing imported (B-85).
 - 2026-12-14 — tooling: Required sushicore 0.25.0, whose release manifest `hub status --verify` needs (`cli/pyproject.toml`, `tools/settings.py`).
