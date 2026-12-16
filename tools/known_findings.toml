@@ -8,13 +8,6 @@ backlog = "B-60"
 [[finding]]
 checker = "documentation/check_docs_truth.py"
 rule = "rule_cited_paths"
-path = "docs/getting_started/INSTALL.md"
-count = 1
-backlog = "B-60"
-
-[[finding]]
-checker = "documentation/check_docs_truth.py"
-rule = "rule_cited_paths"
 path = "docs/guides/LINKING_CHECKOUTS.md"
 count = 1
 backlog = "B-60"
@@ -52,13 +45,6 @@ checker = "documentation/check_docs_truth.py"
 rule = "rule_history_words"
 path = "docs/design/WORKSPACE_DECOUPLING/README.md"
 count = 1
-backlog = "B-60"
-
-[[finding]]
-checker = "documentation/check_docs_truth.py"
-rule = "rule_history_words"
-path = "docs/getting_started/INSTALL.md"
-count = 3
 backlog = "B-60"
 
 [[finding]]
