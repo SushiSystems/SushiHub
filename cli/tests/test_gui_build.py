@@ -214,7 +214,8 @@ def test_the_configure_names_no_compiler_when_none_is_configured(provisioned):
 
     driver = RecordingDriver()
     gui.build(driver=driver, env_loader=_env)
-    assert not [a for a in _configure_of(driver) if a.startswith("-DCMAKE_CXX_COMPILER")]
+    assert not [a for a in _configure_of(driver) if a.startswith("-DCMAKE_CXX_COMPILER=")]
+    assert any(a.startswith("-DCMAKE_CXX_COMPILER_LAUNCHER=") for a in _configure_of(driver))
 
 
 def test_a_caller_define_comes_after_every_default(provisioned):

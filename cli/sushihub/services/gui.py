@@ -15,6 +15,7 @@ import enum
 from collections.abc import Sequence
 from pathlib import Path
 
+from sushicore import build_admission
 from sushicore.cmake_driver import CMakeDriver
 from sushicore.discovery import ExecutableIndex
 from sushicore.proc import Runner
@@ -91,6 +92,8 @@ def _configure_args(cfg: GuiConfig, root: Path, build_dir: Path, build_type: str
             args.append(f"-DVCPKG_TARGET_TRIPLET={cfg.vcpkg_triplet}")
 
     args += ["-DVCPKG_MANIFEST_MODE=OFF", "-DSUSHIHUB_GUI_BUILD_TESTS=ON"]
+    cache = build_admission.compiler_cache(getattr(cfg, "ccache_exe", ""))
+    args += [f"-D{define}" for define in build_admission.launcher_defines(build_dir, cache)]
 
     for entry in defines or ():
         if "=" not in entry:
@@ -132,6 +135,8 @@ def build(build_type: BuildType = BuildType.debug, clean: bool = False,
 
     if clean:
         driver.clean_tree(build_dir)
+
+    build_admission.refuse_a_stopped_gate(build_dir)
 
     fresh = driver.needs_configure(build_dir, cfg.generator, root=root,
                                    expect={"CMAKE_BUILD_TYPE": cmake_build_type})

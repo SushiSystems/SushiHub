@@ -1,6 +1,6 @@
 # The hub: `hub` in the terminal and on the desktop
 
-**Status:** Open — phases 1 to 7 and 10 built, phases 8 and 9 planned
+**Status:** Open — phases 1-12 to be verified
 **About:** The hub: hub in the terminal and on the desktop.
 **Modules:** none
 
@@ -254,6 +254,8 @@ same thing run in parallel.
 | 8 | sushiengine: binary command set; `se editor --project`; runtime licence client. Waits on 7. | planned |
 | 9 | Install scripts fetch the desktop application; both journeys walked end to end. Waits on 6, 8. | planned |
 | 10 | Data packages: `[data.*]` tables, store, verified download and placement, `--no-data`, doctor rows ([DATA_PACKAGES.md](DATA_PACKAGES.md)) | built |
+| 11 | Adopt include(SushiBuild) on CMake 3.29 and build_gate admission in gui/ ([GUI_BUILD_THROUGHPUT.md](GUI_BUILD_THROUGHPUT.md)) | building |
+| 12 | Provision and verify ccache in hub setup and hub doctor, and flag stale site-packages sushicore launchers | building |
 
 Phases 2 and 3 touch disjoint files: phase 2 moves `cli/` and adds to `sushicore/sushicore/renderer.py` and
 `cli.py`; phase 3 edits `setup/factory.py`, `setup/steps.py` and the two install scripts. They land in

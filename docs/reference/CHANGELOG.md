@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-17 — gui: Adopted `SushiBuild` on CMake 3.29, added a Qt precompiled header and unity test batching, and wired `build_gate` and single-pass runtime staging; not built yet (`docs/design/HUB/GUI_BUILD_THROUGHPUT.md`).
 - 2026-12-17 — cli: Raised sushicore to 0.25.8 with the other repositories of the stack (`cli/pyproject.toml`).
 - 2026-12-17 — cli: Raised sushicore to 0.25.7 with the other repositories of the stack (`cli/pyproject.toml`).
 - 2026-12-15 — dependencies: Moved the exact sushicore 0.25.4 pin to `.github/constraints.txt`, read through `PIP_CONSTRAINT`; `cli/pyproject.toml` keeps the lower bound the pin checker requires.
