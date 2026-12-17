@@ -268,7 +268,7 @@ named in its own install documentation.
 
 `hub` imports `sushicore` for its console, its config schema, its workspace helpers, the provision
 pipeline, the `--describe` catalogue, `--version`, the entry point and the release manifest. It is
-an ordinary PyPI dependency (`sushicore[release]>=0.21.2` in `pyproject.toml`; the `release` extra
+an ordinary PyPI dependency (`sushicore[release]` in `pyproject.toml`; the `release` extra
 brings `cryptography`, which checks the Ed25519 signature), resolved by the same pipx install that
 installs `hub`. It is not a module: `hub link sushicore <path>` is refused. To work on both, install
 your sushicore checkout editable into `hub`'s venv, as `../docs/guides/LINKING_CHECKOUTS.md` says.
