@@ -9,15 +9,14 @@ documentation.
 
 ## How work lands here
 
-Work that touches more than one file opens one folder, `docs/agent/<YYYY_MM_DD>_<WORK_NAME>/`,
-holding at most `SPEC.md`, `PLAN.md` and `REPORT.md`. A plan states its goal, the files each task
-touches and the check that closes it. A plan may not contradict the design it implements;
-changing the design is a decision made in the design document under `docs/design/`.
+What a piece of work will build and why goes into its topic under `docs/design/` from the first
+draft. Its plan stays in the session's scratch folder; it states its goal, the files each task
+touches and the check that closes it, and may not contradict the design. No folder is opened under
+`docs/agent/`; one still open moves its design into the topic when its work closes, and is deleted.
 
 Live intent is in `docs/design/`, one document per topic, mapped in `docs/design/README.md`.
 The backlog is read and changed with `hub backlog`; the files under `docs/backlog/` are its
-output. Finished work folders are deleted;
-the version history keeps them. The `documentation` skill of SushiSkills
+output. The `documentation` skill of SushiSkills
 holds the full rules.
 
 ## Two components

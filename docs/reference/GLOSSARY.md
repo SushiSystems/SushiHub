@@ -27,7 +27,7 @@ Words this repository's documents use in a specific sense.
 | JSON contract | The shape of what `hub` prints under `--json`, one event per line, and of what `hub --describe` prints. Three schemas under `contract/` fix it for both sides |
 | Catalogue | What `hub --describe` prints: every subcommand with its arguments and options. The desktop application generates a form from it |
 | Wave | One step of a programme in `docs/backlog/README.md`, naming what it waits on |
-| Work folder | `docs/agent/<YYYY_MM_DD>_<WORK_NAME>/`, holding the `SPEC.md`, `PLAN.md` and `REPORT.md` of one piece of agent work |
+| Work folder | `docs/agent/<YYYY_MM_DD>_<WORK_NAME>/`, the files of a piece of work opened before the folder closed to new work |
 
 ## Design topics
 
