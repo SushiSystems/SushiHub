@@ -1,198 +1,63 @@
 # Frequently asked questions
 
-Short answers about SushiHub and the SushiStack applications it installs: what the parts are,
-how they depend on one another, how to get them onto a machine, how the source is licensed and
-what is known not to work. Each answer links to the manual page that holds the detail.
+Short answers about SushiHub, with a link to the page that holds the detail.
 
-## What are SushiStack and SushiHub?
+## What are SushiHub and SushiStack?
 
-SushiStack is the applications, and the workspace that holds them. SushiHub is the tool that
-installs and manages them: the `hub` terminal command, a desktop application that gives each
-`hub` command a screen, and the repository that carries both.
+SushiStack is the set of Sushi Systems applications and the workspace that holds them. SushiHub
+installs and manages them: the `hub` terminal command, published on PyPI as `sushihub`, and a
+desktop application. The [glossary](../reference/GLOSSARY.md) defines the other terms.
 
-`hub` is published on PyPI as `sushihub`. It provisions the toolchains and libraries the
-modules need into one `dependencies/` directory and manages the module checkouts beside it.
-The [glossary](../reference/GLOSSARY.md) fixes the other words the manual uses.
+## What do I need, and how do I install it?
 
-## Which modules does SushiStack have, and how do they depend on each other?
-
-The catalog names nine modules. Each has its own CLI, which builds, tests and runs it.
-
-| Module | Its CLI |
-| --- | --- |
-| `sushilog` | `sl` |
-| `sushiprofiler` | `sp` |
-| `sushisycl` | `sy` |
-| `sushiruntime` | `sr` |
-| `sushiblas` | `sb` |
-| `sushiai` | `sa` |
-| `sushiengine` | `se` |
-| `sushitrack` | `st` |
-| `sushidsp` | `sd` |
-
-`sushiblas` depends on `sushiruntime`, and `sushiai` depends on both. Each module's CMake looks
-first for an installed package and then for a sibling checkout next to itself, such as
-`../sushiruntime`, which is why every module sits directly under the workspace root. See
-[The workspace](../architecture/WORKSPACE.md).
-
-`sushicore` is not a module. It is the Python engine under `hub` and every module CLI, it is
-never built, and it installs from PyPI. `sushidsp` and `sushitrack` left the stack on
-2026-09-22 and came back, `sushitrack` on 2026-10-21 and `sushidsp` on 2026-10-28; `st` and `sd`
-install on their own or through `hub`.
-
-## How do I install SushiHub and get all the modules?
-
-Run the installer. It puts Python and Git in place if they are missing, installs `hub` from
-PyPI with pipx, and runs `hub init` and `hub install` in the directory you choose. Setting
-`SUSHISTACK_DIR` names that directory and skips the prompt.
+Use Linux, WSL or Windows. The installer adds Python and Git if they are missing, installs `hub` and sets up a workspace. `hub` itself needs Python 3.11 or newer.
 
 ```bash
 curl -fsSL https://sushisystems.io/install.sh | bash      # Linux / WSL
-```
-
-```powershell
 irm https://sushisystems.io/install.ps1 | iex             # Windows (PowerShell)
 ```
 
-The installer clones no module unless you pass a list: `install.sh --add "sushiruntime sushiblas"`
-or `install.ps1 -Add "sushiruntime sushiblas"`. Afterwards `hub add all` clones every module,
-installs each one's CLI and provisions what they declare. [Installing](../getting_started/INSTALL.md)
-gives the same steps one command at a time, starting from `pipx install sushihub`.
+[Installing](../getting_started/INSTALL.md) also gives the manual steps and the desktop application.
 
-## Which operating systems does the installer cover?
+## How do I get a module and build it?
 
-The manual gives two installer scripts: `install.sh` for Linux and WSL, and `install.ps1` for
-Windows PowerShell. It names no other operating system.
+In the workspace, `hub add` clones a module, installs its command and downloads what it needs. `hub add --help` lists the module names.
 
-On Windows use `irm`, not `curl`. In PowerShell `curl` is an alias for `Invoke-WebRequest` and
-does not pipe a script the same way. See [Installing](../getting_started/INSTALL.md).
-
-## What is a workspace, and what does `hub` put in it?
-
-A workspace is any directory `hub init` has marked. `hub init` writes the `.sushistack`
-directory, which holds `workspace.toml`, and adds `dependencies/` to `.gitignore`. An empty
-folder is enough; a workspace does not have to be a clone of the SushiHub repository.
-
-```
-<workspace>/
-  .sushistack/workspace.toml   written by `hub init`
-  dependencies/                filled by `hub install`
-  sushiruntime/                added by `hub add sushiruntime`
-  sushiblas/                   added by `hub add sushiblas`
+```bash
+hub add sushiruntime
+cd sushiruntime
+sr build
 ```
 
-Every `hub` and module CLI walks up from the current directory to `.sushistack` and derives
-`dependencies/` from it. `hub home` prints the workspace root and the `dependencies/` path.
-[The workspace](../architecture/WORKSPACE.md) describes the layout, and
-[the `hub` README](../../cli/README.md) lists every file `hub` reads and writes.
+`hub status` shows which modules are present, and `hub doctor` reports what is missing. [Installing](../getting_started/INSTALL.md) has the full sequence.
 
-## What does `hub install` download?
+## How do the Sushi modules relate to each other?
 
-What the modules in the workspace need to build, into `<workspace>/dependencies`: toolchains,
-vcpkg, and portable cmake and ninja. In an empty workspace that is the base fragment alone:
-cmake, ninja, gtest, opencl and pkgconf. A toolchain arrives with the module that requires it,
-so `hub add sushiruntime` is what brings a SYCL toolchain.
+Each module has its own repository and command, such as `sr` for `sushiruntime`, to build, test and run it. Modules can depend on one another: `sushiblas` uses `sushiruntime`, and `sushiai` uses both. `sushicore` is not a module. It is the Python engine under `hub` and the module commands, installed from PyPI. [The workspace](../architecture/WORKSPACE.md) explains how modules find each other.
 
-`sushiruntime` declares three toolchains that provide the same capability: intel/llvm,
-AdaptiveCpp and oneAPI. One is enough to build. When the machine already holds one,
-`hub install` downloads none; otherwise it installs intel/llvm, the first the fragment
-declares. `hub install --customize` adds the others.
+## What is a workspace, and what goes into it?
 
-`hub install` also detects the machine's GPU and installs that vendor's toolkit without being
-asked. CUDA is unpacked under the dependency root and needs no administrator rights. `hub install --dry-run`
-is available, and `--customize` drops the GPU toolkit. See
-[Installing](../getting_started/INSTALL.md).
+A workspace is any directory marked by `hub init`; an empty folder will do. Module checkouts sit directly under it and share one `dependencies/` directory for compilers, libraries and build tools. `hub install` fills it according to the modules present. `hub install --dry-run` shows the plan first. See [The workspace](../architecture/WORKSPACE.md) and [the `hub` README](../../cli/README.md), which describes every command and file.
 
-## Do I need `hub` to build a module?
+## Can I use a checkout or project I already have?
 
-No. A module CLI provisions its own checkout with `setup` and reports on it with `doctor`,
-through the same `sushicore` code `hub install` runs. A module checked out on its own, with no
-`.sushistack` marker above it, falls back to a dependency tree of its own.
-
-`hub` does that for several checkouts at once and fetches the engine's binary. It builds one
-thing itself, the desktop application, through `hub gui build`. Building, testing and running a
-module belong to that module's CLI, for example `cd sushiruntime && sr build`.
-
-Every module's `docs/getting_started/INSTALL.md` gives both ways in under the headings
-`Standalone` and `With SushiHub`, and a checkout made the first way joins a workspace later
-with `hub link <module> <path>`, with no change to it.
-
-## How do I add a module, or use a checkout I already have?
-
-`hub add <module>` brings a module into the workspace, installs its CLI and provisions what it
-declares. It takes `sushiruntime`, `sushiengine`, `sushiai`, `sushiblas`, `sushitrack`, their aliases
-`sr`, `se`, `sa`, `sb`, `st`, or `all`. `--skip-install` leaves the dependencies to a later `hub install`.
-
-If the checkout already exists elsewhere on the machine, register it instead of cloning a
-second copy:
+Yes, if it is a module or carries a `sushi-module.toml` file. Link it where it is instead of cloning a second copy:
 
 ```bash
 hub link sushiruntime D:/work/sushiruntime
-hub install-cli sushiruntime            # point `sr` at that checkout
+hub install-cli sushiruntime
 ```
 
-`hub link` writes the name and path into `[modules]` in `.sushistack/workspace.toml`. From then
-on `hub status`, `hub update`, `hub sync` and `hub install` treat the linked checkout like a
-cloned one. A checkout that carries `sushi-module.toml` is recognised without a catalog entry,
-so `hub link` accepts a module the catalog does not list, but a name only a manifest knows
-cannot be added with `hub add`. See [Linking checkouts](LINKING_CHECKOUTS.md) and the
-[module manifest](../reference/MODULE_MANIFEST.md).
+[Linking checkouts](LINKING_CHECKOUTS.md) explains how to undo a link. To describe your own repository to `hub`, write a [module manifest](../reference/MODULE_MANIFEST.md).
 
-## Is sushiengine available, and how do I get it?
+## Do I need `hub` to build a module?
 
-`sushiengine` is sold; the other three modules are not. `hub add sushiengine` first asks the
-private repository whether this machine's Git identity reaches it. If it does, the module is
-cloned like any other. If it does not, `hub` needs a Sushi Account session: with one it
-downloads the release, and without one it names both ways in and stops. `hub add sushiengine
---binary` goes straight to the release. `hub` installs a release only when its
-`sushi-release.json` carries the publisher's signature and every file matches it; any other
-release is refused with the reason, and the module directory is left as it was. See
-[Binary installs](../../cli/README.md#binary-installs).
-
-`hub login` opens the session. It prints a device code, opens the Sushi Account page in the
-browser, waits for you to approve it there, and stores the session in the operating system's
-credential store. `hub license` then prints one row per product licence on the account.
-
-A release brings its own `sushiruntime` and `sushiblas`, so nothing is provisioned after it and
-no SYCL toolchain is downloaded; `se` arrives inside the package. `hub` writes the product
-licence token beside it as `sushi-licence.jwt`, which the engine reads at start-up and verifies
-offline. The detail is under "Signing in" and "Binary installs" in
-[the `hub` README](../../cli/README.md).
+No. Each module command can set up its own checkout with `setup` and check it with `doctor`. `hub` is for handling several modules in one workspace with shared dependencies. A module's `docs/getting_started/INSTALL.md` covers both ways, and you can link a standalone checkout into a workspace later with [`hub link`](LINKING_CHECKOUTS.md).
 
 ## How is SushiHub licensed, and can I use it at work?
 
-The source in the SushiHub repository is open source under the Apache License 2.0, and
-[`LICENSE`](../../LICENSE) is the binding text. Any use is allowed, commercial use included, as
-long as the licence and the notices travel with the code.
+SushiHub's source is under the [Apache License 2.0](../../LICENSE), which permits commercial use. Keep the licence and notices when you redistribute it; [`NOTICE.md`](../../NOTICE.md) lists third-party parts. The licence that `hub license` shows is a different thing: the product licence Sushi Account issues for `sushiengine`.
 
-Every earlier version is under the Apache License 2.0 as well; see
-[`NOTICE.md`](../../NOTICE.md).
+## Where do I report a problem?
 
-This is the licence of the source. The licence `hub license` reports is a different thing: the
-product licence Sushi Account issues for `sushiengine`.
-
-## What does not work yet?
-
-[Known issues](../backlog/README.md) lists the open defects with the file each sits in.
-The ones a new user meets first:
-
-- v0.2.0 has its release commit of 2026-10-07 and no tag, so it is not published; PyPI serves
-  0.1.0. The changelog lists `hub migrate` under Unreleased.
-- `hub gui build`, `test`, `run` and `clean` are listed for every user and work only when the
-  workspace root is a clone of the SushiHub repository. An install made with the installer
-  never clones it, so there is no desktop application in that install until you run
-  `git clone https://github.com/SushiSystems/SushiHub.git`.
-- There is no `hub unlink`. To undo a link, remove the line from `[modules]` in
-  `.sushistack/workspace.toml` and run `hub install-cli <module>` again.
-- Under `hub --json`, git and pipx write plain text into the event stream.
-- After a vcpkg port's feature set changes, `hub install` fails at the vcpkg step, because it
-  cannot pass `--recurse`. The same page gives the command to run by hand.
-
-## Can I contribute a change?
-
-Not yet. [Contributing](../CONTRIBUTING.md) says contributions from outside Sushi Systems are
-not accepted.
-
-Cloning the repository is still how you work on `hub` or get the desktop application's source.
-After the clone, `python cli/install.py` points the `hub` command at your checkout instead of
-the published package.
+Open an issue on [GitHub](https://github.com/SushiSystems/SushiHub/issues). Report security problems privately, as the [security policy](../../.github/SECURITY.md) describes. Check the [known issues](../backlog/README.md) and the [changelog](../reference/CHANGELOG.md) first. Before sending a code change, read [Contributing](../CONTRIBUTING.md).
