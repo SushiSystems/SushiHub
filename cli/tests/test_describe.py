@@ -25,12 +25,14 @@ def _params(name: str) -> dict:
 
 
 def _visible_names(group: click.Group, prefix: str = "") -> set[str]:
-    """List the visible leaf commands under *group* as the catalogue names them."""
+    """List the visible commands under *group* as the catalogue names them."""
     names: set[str] = set()
     for name, command in group.commands.items():
         if command.hidden:
             continue
         if hasattr(command, "commands"):
+            if command.invoke_without_command:
+                names.add(f"{prefix}{name}")
             names |= _visible_names(command, f"{prefix}{name} ")
         else:
             names.add(f"{prefix}{name}")

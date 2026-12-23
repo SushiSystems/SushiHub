@@ -19,9 +19,8 @@ from typing import List, Optional
 
 import typer
 from sushicore import entry
-from sushicore.backlog import register_backlog_commands
+from sushicore.command_surface import register_records_commands
 from sushicore.docs_bundle import register_docs_commands
-from sushicore.design import register_design_commands
 from sushicore.root_options import version_line, version_option
 from sushicore.typer_help import help_group
 from sushicore.workspace import has_marker, walk_up
@@ -204,17 +203,9 @@ register_docs_commands(
     report=lambda line: console.success(line),
     group_cls=_help_group,
 )
-register_backlog_commands(
+register_records_commands(
     app,
     program="hub",
-    panel=K_WORKSPACE,
-    project_root=checkout_root,
-    group_cls=_help_group,
-)
-register_design_commands(
-    app,
-    program="hub",
-    panel=K_WORKSPACE,
     project_root=checkout_root,
     group_cls=_help_group,
 )
