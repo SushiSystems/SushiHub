@@ -56,7 +56,7 @@ def test_a_range_requirement_is_read_with_its_lower_bound():
     assert core_pin.K_REQUIREMENT.search(text).group(1) == "0.10.4"
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_move_minimum_sets_the_settings_value_and_keeps_the_rest(tmp_path):
     """K_TOOLING_MINIMUM_VERSION follows the bound; a repository without it is left alone."""
     (tmp_path / "tools").mkdir()

@@ -68,7 +68,7 @@ def _git() -> InMemoryGit:
     return InMemoryGit().tag(K_LOG_REPO, "v0.2.0", K_NEW)
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_bump_moves_pins_lowest_tier_first(three_tiers):
     """runtime moves before blas, blas before ai, and every fragment carries the new pin."""
     runner = FakeRunner()
@@ -81,7 +81,7 @@ def test_bump_moves_pins_lowest_tier_first(three_tiers):
     assert all(r.check_passed and r.old_pin == "v0.1.0" for r in results)
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_bump_dry_run_writes_and_runs_nothing(three_tiers):
     """A dry run returns the plan and leaves every file and process alone."""
     before = {p: p.read_bytes() for p in three_tiers.rglob("*.toml")}
@@ -92,7 +92,7 @@ def test_bump_dry_run_writes_and_runs_nothing(three_tiers):
     assert {p: p.read_bytes() for p in three_tiers.rglob("*.toml")} == before
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_bump_reports_a_failing_check(three_tiers):
     """A red check is a result with its first failing line, not an exception."""
     results = bump.bump(three_tiers, "sushilog", "v0.2.0", False, _git(), FakeRunner("sushiblas"))
@@ -101,14 +101,14 @@ def test_bump_reports_a_failing_check(three_tiers):
         ("sushiblas", "FAIL: changelog entry missing")]
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_bump_rejects_an_unknown_tag(three_tiers):
     """A tag the library does not have stops the bump before any file changes."""
     with pytest.raises(bump.BumpError):
         bump.bump(three_tiers, "sushilog", "v9.9.9", False, _git(), FakeRunner())
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_core_bump_pins_every_repository_without_a_sync(tmp_path, monkeypatch):
     """sushicore moves each CLI requirement to a lower bound, the tools minimum with it, and syncs nothing."""
     root = workspace_at(tmp_path, monkeypatch)
@@ -148,7 +148,7 @@ def test_hub_bump_dry_run_lists_every_module_and_writes_nothing(three_tiers, mon
     text = (three_tiers / "sushiai" / "cli" / "sushistack.deps.toml").read_text(encoding="utf-8")
     assert f'commit = "{K_OLD}"' in text
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_bump_skip_and_only_leave_other_modules_untouched(three_tiers):
     """--skip leaves a module's pin and checks alone; --only moves just the modules named."""
     runner = FakeRunner()
@@ -165,7 +165,7 @@ def test_bump_skip_and_only_leave_other_modules_untouched(three_tiers):
         "sushiruntime": "skipped", "sushiblas": "skipped", "sushiai": "planned"}
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_core_bump_finds_tools_only_repositories_beside_the_modules(tmp_path, monkeypatch):
     """A repository that is no module but takes its tools from sushicore is a tools-only row."""
     root = workspace_at(tmp_path, monkeypatch)
@@ -182,7 +182,7 @@ def test_core_bump_finds_tools_only_repositories_beside_the_modules(tmp_path, mo
     assert "unrelated" not in rows
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_core_bump_prints_the_lower_bound_it_writes(tmp_path, monkeypatch):
     """A range requirement shows the lower bound it becomes, with no upper bound."""
     root = workspace_at(tmp_path, monkeypatch)
