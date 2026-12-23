@@ -88,9 +88,9 @@ def test_link_refuses_a_name_outside_the_catalog(registry, recorder, tmp_path):
     """An unknown module is reported with the catalog's choices and nothing is written."""
     assert modules.link("sushiwater", str(tmp_path)) == 1
     assert recorder.said("Unknown module 'sushiwater'. Choose from: sushilog, sushiprofiler, "
-                         "sushiruntime, "
+                         "sushisycl, sushiruntime, "
                          "sushiengine, sushiai, sushiblas, sushitrack, sushidsp "
-                         "(or their aliases: sl, sp, sr, se, sa, sb, st, sd).")
+                         "(or their aliases: sl, sp, sy, sr, se, sa, sb, st, sd).")
     assert not registry.exists()
 
 

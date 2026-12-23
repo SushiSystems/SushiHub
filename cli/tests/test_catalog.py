@@ -12,11 +12,12 @@ from sushihub.services.catalog import CATALOG
 
 pytestmark = pytest.mark.small
 
-MODULES = ["sushilog", "sushiprofiler", "sushiruntime", "sushiengine",
+MODULES = ["sushilog", "sushiprofiler", "sushisycl", "sushiruntime", "sushiengine",
            "sushiai", "sushiblas", "sushitrack", "sushidsp"]
 
 #: The libraries each module links that the catalog lists ahead of it.
 K_LINKS = {
+    "sushisycl": ["sushilog"],
     "sushiruntime": ["sushilog", "sushiprofiler"],
     "sushiengine": ["sushilog", "sushiprofiler", "sushiruntime"],
     "sushiai": ["sushilog", "sushiprofiler", "sushiruntime"],
@@ -28,8 +29,8 @@ K_LINK_ROWS = [(module, upstream) for module, upstreams in K_LINKS.items()
                for upstream in upstreams]
 
 
-def test_the_catalog_holds_the_eight_stack_modules():
-    """Eight modules are registered, whatever their order."""
+def test_the_catalog_holds_the_nine_stack_modules():
+    """Nine modules are registered, whatever their order."""
     assert sorted(CATALOG.names()) == sorted(MODULES)
 
 
@@ -53,7 +54,7 @@ def test_every_entry_names_its_repository_and_directory(name):
 
 
 @pytest.mark.parametrize("name, sold", [
-    ("sushilog", False), ("sushiprofiler", False), ("sushiruntime", False),
+    ("sushilog", False), ("sushiprofiler", False), ("sushisycl", False), ("sushiruntime", False),
     ("sushiengine", True), ("sushiai", False), ("sushiblas", False),
     ("sushitrack", False), ("sushidsp", False),
 ])
@@ -68,7 +69,8 @@ def test_sushicore_is_not_a_catalog_member():
 
 
 @pytest.mark.parametrize("alias, name", [
-    ("sl", "sushilog"), ("sp", "sushiprofiler"), ("sr", "sushiruntime"), ("se", "sushiengine"),
+    ("sl", "sushilog"), ("sp", "sushiprofiler"), ("sy", "sushisycl"), ("sr", "sushiruntime"),
+    ("se", "sushiengine"),
     ("sa", "sushiai"), ("sb", "sushiblas"), ("st", "sushitrack"), ("sd", "sushidsp"),
 ])
 def test_every_module_has_its_two_letter_alias(alias, name):

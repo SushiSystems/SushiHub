@@ -22,6 +22,12 @@ directory = "sushiprofiler"
 alias = "sp"
 distribution = "source"
 
+[sushisycl]
+repo = "https://github.com/sushisystems/sushisycl.git"
+directory = "sushisycl"
+alias = "sy"
+distribution = "source"
+
 [sushiruntime]
 repo = "https://github.com/sushisystems/sushiruntime.git"
 directory = "sushiruntime"
