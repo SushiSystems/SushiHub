@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-23 — cli: Raised sushicore to 0.27.1 with the other repositories of the stack (`cli/pyproject.toml`).
 - 2026-12-23 — hub: Added SushiSYCL to the catalog, so `hub add sushisycl` and its alias `sy` reach it (`cli/sushihub/catalog.toml`).
 - 2026-12-23 — cli: Raised sushicore to 0.27.0 with the other repositories of the stack (`cli/pyproject.toml`).
 - 2026-12-23 — cli: Added `hub map`, and listed it with `hub backlog` and `hub design` under Records in `hub --help`.
