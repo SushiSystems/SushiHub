@@ -5,14 +5,18 @@
 """A toolchain is selected because a present module requires it and the machine lacks it."""
 
 import pytest
-from sushicore.provision import probe
 from sushicore.provision.manifests import base_fragment
-from sushicore.provision.pipeline import ToolchainSelection
+from sushicore.provision.selection import enabled_keys
+from sushicore.provision.toolchain_selection import ToolchainSelection
 
 from sushihub.setup.dependency_source import SHARED_OWNER, manifest_sources
+from sushihub.setup import factory
 from sushihub.setup.factory import STEP_NAMES, build_pipeline, derived_selection
 
 from .conftest import MemorySource, dep
+
+K_RUNTIME_TOOLCHAINS = ("intel-llvm", "adaptivecpp", "oneapi")
+
 
 @pytest.fixture
 def workspace(monkeypatch, tmp_path):
@@ -21,45 +25,55 @@ def workspace(monkeypatch, tmp_path):
     return tmp_path
 
 
+def _machine_holds(monkeypatch, *names: str) -> None:
+    """Report the SYCL toolchains *names* on this machine and no other."""
+    monkeypatch.setattr(factory, "toolchain_presence", lambda cfg, home=None: {
+        name: name in names for name in K_RUNTIME_TOOLCHAINS})
+
+
 @pytest.fixture
 def bare_machine(monkeypatch):
     """Report no SYCL toolchain on this machine."""
-    monkeypatch.setattr(probe, "toolchain_status", lambda cfg, gpu, home=None: [
-        ("intel-llvm", False, ""), ("adaptivecpp", False, ""), ("oneapi", False, "")])
+    _machine_holds(monkeypatch)
 
 
 def _runtime() -> MemorySource:
     """Return a source declaring the runtime's three SYCL toolchains."""
     return MemorySource([dep("cmake")] + [
         dep(name, "sushiruntime", provides="sycl-toolchain")
-        for name in ("intel-llvm", "adaptivecpp", "oneapi")])
+        for name in K_RUNTIME_TOOLCHAINS])
 
 
 @pytest.mark.small
 def test_empty_workspace_selects_no_toolchain_but_keeps_the_gpu_on(fake_cfg, bare_machine):
     sel = derived_selection(MemorySource([dep("cmake"), dep("ninja")]), fake_cfg)
-    assert sel == ToolchainSelection(False, False, False, True)
+    assert sel == ToolchainSelection(gpu=True)
 
 
 @pytest.mark.small
 def test_a_bare_install_selects_one_sycl_toolchain(fake_cfg, bare_machine):
     sel = derived_selection(_runtime(), fake_cfg)
-    assert (sel.install_intel_llvm, sel.install_acpp, sel.oneapi, sel.gpu) == (
-        True, False, False, True)
+    assert enabled_keys(sel) == ["intel-llvm", "gpu"]
 
 
 @pytest.mark.small
 def test_a_present_toolchain_selects_no_download(fake_cfg, monkeypatch):
-    monkeypatch.setattr(probe, "toolchain_status", lambda cfg, gpu, home=None: [
-        ("intel-llvm", False, ""), ("adaptivecpp", False, ""), ("oneapi", True, "")])
+    _machine_holds(monkeypatch, "oneapi")
     sel = derived_selection(_runtime(), fake_cfg)
-    assert not (sel.install_intel_llvm or sel.install_acpp or sel.oneapi)
+    assert not sel.toolchains
+
+
+@pytest.mark.small
+def test_the_workspace_choice_is_installed_when_the_machine_holds_another(fake_cfg, monkeypatch):
+    _machine_holds(monkeypatch, "intel-llvm")
+    fake_cfg.toolchain = "oneapi"
+    assert derived_selection(_runtime(), fake_cfg).toolchains == {"oneapi"}
 
 
 @pytest.mark.small
 def test_a_shared_fragment_cannot_select_a_toolchain(fake_cfg, bare_machine):
     sel = derived_selection(MemorySource([dep("intel-llvm", "shared")]), fake_cfg)
-    assert not sel.install_intel_llvm
+    assert not sel.toolchains
 
 
 @pytest.mark.medium
@@ -73,28 +87,27 @@ def test_a_shipped_fragment_is_owned_by_the_name_in_its_filename(workspace):
     assert owners["gui.deps.toml"] == "gui"
 
 
-@pytest.mark.small
-def test_merged_applies_known_keys_only():
-    sel = ToolchainSelection(False, False, False, False).merged({"gpu": True, "bogus": True})
-    assert sel.gpu and sel.as_dict() == {"install_intel_llvm": False, "install_acpp": False,
-                                         "oneapi": False, "gpu": True}
-
-
 @pytest.mark.medium
 def test_build_pipeline_defaults_to_the_derived_selection(fake_cfg, bare_machine, workspace):
     src = MemorySource([dep("cmake"), dep("intel-llvm", "sushiruntime")])
     _pipeline, ctx = build_pipeline(only="detect", cfg=fake_cfg, source=src, managers=[])
-    sel = ctx.selection
-    assert sel.install_intel_llvm and not sel.install_acpp and not sel.oneapi and ctx.gpu
+    assert enabled_keys(ctx.selection) == ["intel-llvm", "gpu"]
 
 
 @pytest.mark.medium
-def test_build_pipeline_merges_an_explicit_selection_over_the_derived_one(
+def test_build_pipeline_installs_an_explicit_selection_in_place_of_the_derived_one(
         fake_cfg, bare_machine, workspace):
     src = MemorySource([dep("intel-llvm", "sushiruntime")])
     _p, ctx = build_pipeline(only="detect", cfg=fake_cfg, source=src, managers=[],
-                             selection={"install_intel_llvm": False, "oneapi": True})
-    assert not ctx.selection.install_intel_llvm and ctx.selection.oneapi
+                             selection=ToolchainSelection(frozenset({"oneapi"})))
+    assert enabled_keys(ctx.selection) == ["oneapi"]
+
+
+@pytest.mark.medium
+def test_build_pipeline_keeps_the_toolchain_of_the_workspace(fake_cfg, bare_machine, workspace):
+    fake_cfg.toolchain = "sushisycl"
+    _p, ctx = build_pipeline(only="configure", cfg=fake_cfg, source=_runtime(), managers=[])
+    assert ctx.active_toolchain == "sushisycl"
 
 
 @pytest.mark.medium
@@ -102,7 +115,7 @@ def test_build_pipeline_honours_the_gpu_turned_off_in_customize(
         fake_cfg, bare_machine, workspace):
     src = MemorySource([dep("intel-llvm", "sushiruntime")])
     _p, ctx = build_pipeline(only="detect", cfg=fake_cfg, source=src, managers=[],
-                             selection={"gpu": False})
+                             selection=ToolchainSelection(frozenset({"intel-llvm"})))
     assert not ctx.gpu
 
 

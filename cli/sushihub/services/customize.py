@@ -20,7 +20,8 @@ from rich.table import Table
 from rich.text import Text
 
 from .. import console
-from sushicore.provision.selection import COMPONENTS
+from sushicore.provision.selection import components, enabled_keys, selection_of
+from sushicore.provision.toolchain_selection import ToolchainSelection
 
 
 def _getch() -> tuple[str, str]:
@@ -67,7 +68,7 @@ def _row(key: str, label: str, checked: bool, focused: bool) -> Table:
 
 
 def _render(items, checked, focus):
-    rows = Group(*(_row(k, lbl, checked[i], i == focus) for i, (k, lbl, _f) in enumerate(items)))
+    rows = Group(*(_row(k, lbl, checked[i], i == focus) for i, (k, lbl) in enumerate(items)))
     head = Text("Select the components to install", style=f"bold {console.accent}")
     foot = Text("↑/↓ move    space toggle    enter continue    esc cancel", style="dim")
     body = Group(head, Text(""), rows, Text(""), foot)
@@ -76,9 +77,9 @@ def _render(items, checked, focus):
     return Align.center(panel)
 
 
-def _selection_from_checked(items, checked) -> dict[str, bool]:
-    enabled = {items[i][2] for i in range(len(items)) if checked[i]}
-    return {component.field: (component.field in enabled) for component in COMPONENTS}
+def _selection_from_checked(items, checked) -> ToolchainSelection:
+    """Return the selection of the checked boxes."""
+    return selection_of([key for (key, _label), on in zip(items, checked) if on])
 
 
 def _confirm(items, checked) -> bool:
@@ -94,25 +95,23 @@ def _confirm(items, checked) -> bool:
     return console.prompt("Are you sure? (y/N)", "n").strip().lower() in ("y", "yes")
 
 
-def _initial_checks(items, defaults: dict[str, bool] | None) -> list[bool]:
-    """Return the box states the picker opens on, one per component.
-
-    @param defaults ``InstallContext`` field name -> on, or None for all on.
-    """
+def _initial_checks(items, defaults: ToolchainSelection | None) -> list[bool]:
+    """Return the box states the picker opens on, one per component; all on without defaults."""
     if defaults is None:
         return [True] * len(items)
-    return [bool(defaults.get(field, False)) for _k, _l, field in items]
+    enabled = enabled_keys(defaults)
+    return [key in enabled for key, _label in items]
 
 
-def choose_components(defaults: dict[str, bool] | None = None) -> dict[str, bool] | None:
+def choose_components(defaults: ToolchainSelection | None = None) -> ToolchainSelection | None:
     """Run the picker. Return the selection, or None if the user cancelled.
 
-    @param defaults The selection to open on (``InstallContext`` field name ->
-                    on), typically the one the present modules imply.
+    Args:
+        defaults: The selection to open on, typically the one the present modules imply.
     """
     from rich.live import Live
 
-    items = [(component.key, component.label, component.field) for component in COMPONENTS]
+    items = [(component.key, component.label) for component in components()]
     checked = _initial_checks(items, defaults)
     if not sys.stdin.isatty():
         console.warn("Not a TTY; --customize needs an interactive terminal. "

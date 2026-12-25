@@ -22,14 +22,13 @@ from typing import Iterator
 
 # The generic build-tool schema and the layered load are sushicore's; see cli/README.md.
 from sushicore.config_base import (
-    ToolConfig,
     load_tool_config,
     write_toml_document,
-    write_tool_section,
 )
-from sushicore.provision import selection
+from sushicore.provision.config import ProvisionSettings
 from sushicore.provision.home import ENV_HOME
 from sushicore.provision.links import link_target
+from sushicore.provision.toolchains.registry import DEFAULT_REGISTRY
 from sushicore.workspace import (
     WORKSPACE_FILE,
     WORKSPACE_HEADER,
@@ -220,24 +219,8 @@ def deps_dir() -> Path:
     return base / "SushiStack" / "dependencies"
 
 
-# The selectable SYCL toolchains; must match SR_SYCL_TOOLCHAIN in CMakeLists.txt.
-TOOLCHAINS = selection.toolchain_keys()
-
-# The default compiler pair (cc, cxx) per toolchain, used when the config pins no compiler.
-TOOLCHAIN_COMPILERS = {
-    # acpp is C++-only, so the C slot holds a plain C compiler to stay valid.
-    "adaptivecpp": ("gcc", "acpp"),
-    "intel-llvm": ("clang", "clang++"),
-    "oneapi": ("icx", "icpx"),
-}
-
-# The toolchain ``hub install`` pins as the default SR_SYCL_TOOLCHAIN.
-DEFAULT_ACTIVE_TOOLCHAIN = "intel-llvm"
-
-# Maps a Config field to the SR_* env var that overrides it.
+# Maps a Config field to the SR_* env var that overrides it; the toolchain has none.
 _ENV_OVERRIDES = {
-    "toolchain": "SR_SYCL_TOOLCHAIN",
-    "cc": "SR_CC",
     "cxx": "SR_CXX",
     "generator": "SR_CMAKE_GENERATOR",
     "vcpkg_root": "SR_VCPKG_ROOT",
@@ -252,87 +235,24 @@ _ENV_OVERRIDES = {
     "pkgconf_exe": "SR_PKGCONF",
     "doxygen_exe": "SR_DOXYGEN",
     "vcpkg_triplet": "SR_VCPKG_TRIPLET",
-    "target_bin": "SR_TARGET_BIN",
 }
 
 
 @dataclass
-class Config(ToolConfig):
-    """Resolved, platform-specific tool configuration for provisioning the stack.
-
-    Inherits the generic host build-tool fields (cmake/ninja/vcpkg paths, etc.)
-    from :class:`ToolConfig` and adds the SYCL toolchain selection and compiler
-    roots ``hub install`` discovers and writes into workspace.toml.
-    """
-
-    # One of intel-llvm, adaptivecpp or oneapi; consumed as -DSR_SYCL_TOOLCHAIN at configure time.
-    toolchain: str = "intel-llvm"
-
-    # An empty cc, or cxx from ToolConfig, is derived from the toolchain by TOOLCHAIN_COMPILERS.
-    cc: str = ""
-
-    oneapi_root: str = ""
-    icx_compiler: str = ""
-    # The intel/llvm bundle root, holding bin/clang++, and the AdaptiveCpp compiler.
-    llvm_root: str = ""
-    acpp_exe: str = ""
-
-    # Run defaults
-    target_bin: str = "sr_functional_tests"
-
-    def resolved_compilers(self) -> tuple[str, str]:
-        """Return (cc, cxx), deriving them from the toolchain when not pinned.
-
-        An explicit cc/cxx in the config always wins; otherwise the pair is
-        taken from TOOLCHAIN_COMPILERS so selecting a toolchain is sufficient.
-        """
-        default_cc, default_cxx = TOOLCHAIN_COMPILERS.get(
-            self.toolchain, TOOLCHAIN_COMPILERS["intel-llvm"])
-        return (self.cc or default_cc, self.cxx or default_cxx)
-
-    def llvm_bin(self) -> str:
-        """The intel/llvm bundle's bin directory, or '' when not configured."""
-        root = self.expand(self.llvm_root)
-        return str(Path(root) / "bin") if root else ""
-
-    def resolved_windows_compiler(self) -> str:
-        """Return the C++ compiler to drive the Windows build for the toolchain.
-
-        Windows has no system SYCL compiler, so each toolchain points at its own:
-        intel-llvm -> clang++ from the intel/llvm bundle, oneapi -> icx-cl,
-        adaptivecpp -> acpp. Falls back to a bare command name when the path is
-        not configured so PATH resolution still has a chance.
-        """
-        if self.toolchain == "oneapi":
-            return self.expand(self.icx_compiler) or "icx-cl"
-        if self.toolchain == "adaptivecpp":
-            return self.expand(self.acpp_exe) or "acpp"
-        # intel-llvm (default)
-        bin_dir = self.llvm_bin()
-        return str(Path(bin_dir) / "clang++.exe") if bin_dir else "clang++"
+class Config(ProvisionSettings):
+    """The tool paths and the SYCL toolchain of the workspace, resolved for this platform."""
 
 
 def load_config() -> Config:
-    """Load and resolve the layered configuration for the current platform."""
+    """Load and resolve the layered configuration for the current platform.
+
+    Raises:
+        UnknownToolchainError: The workspace names a SYCL toolchain that sushicore does not have.
+    """
     plat = platform.system().lower()  # 'windows' | 'linux' | 'darwin'
 
     root = workspace_root()
     with packaged_defaults() as defaults:
         cfg = load_tool_config(Config, [defaults, workspace_file(root)], plat, _ENV_OVERRIDES)
-    # Guard against a stale/typo'd toolchain leaking through from config or env.
-    if cfg.toolchain not in TOOLCHAINS:
-        cfg.toolchain = "intel-llvm"
+    DEFAULT_REGISTRY.row(cfg.toolchain)  # stops on a name no toolchain has, with the known ones
     return cfg
-
-
-def set_toolchain(toolchain: str) -> Path:
-    """Persist the selected SYCL toolchain into workspace.toml.
-
-    Writes a top-level ``[tool] toolchain = "..."`` key, preserving the
-    ``[tool.<platform>]`` tables `hub install` probed and every sibling table the
-    file carries. Returns the path that was written.
-    """
-    if toolchain not in TOOLCHAINS:
-        raise ValueError(f"Unknown toolchain '{toolchain}'. Choose one of {', '.join(TOOLCHAINS)}.")
-
-    return write_tool_section(workspace_file(), {"toolchain": toolchain}, WORKSPACE_HEADER)

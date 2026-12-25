@@ -351,7 +351,7 @@ def install(
         from .setup.dependency_source import TomlDependencySource
         from .config import load_config
         from .setup.factory import derived_selection
-        defaults = derived_selection(TomlDependencySource(), load_config()).as_dict()
+        defaults = derived_selection(TomlDependencySource(), load_config())
         selection = customize_svc.choose_components(defaults)
         if selection is None:
             _finish(1)

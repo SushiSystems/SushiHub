@@ -10,6 +10,7 @@ from typing import Callable
 
 from sushicore.provision import probe
 from sushicore.provision.detect_step import DetectStep as CoreDetectStep
+from sushicore.provision.toolchain_status import toolchain_status as machine_toolchain_status
 
 from .dependency_source import Dependency, IDependencySource
 from .package_managers import IPackageManager
@@ -49,7 +50,7 @@ class DetectStep(CoreDetectStep):
                  managers: list[IPackageManager] | None = None,
                  after_inventory: Callable[[InstallContext, list[Dependency]], None] | None = None,
                  *, inventory: Inventory | None = None,
-                 toolchain_status=probe.toolchain_status,
+                 toolchain_status=machine_toolchain_status,
                  gpu_vendor=probe.detect_gpu_vendor,
                  data_rows: Callable[[], list[InventoryRow]] | None = None,
                  console=None) -> None:

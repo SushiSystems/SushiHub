@@ -12,17 +12,17 @@ happens here, not in the steps.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from functools import partial
 
 from sushicore.provision import home as provision_home
-from sushicore.provision import probe, selection
 from sushicore.provision.dependency_home import DependencyHome
+from sushicore.provision.selection import derive
 from sushicore.provision.sinks import WorkspaceSink
+from sushicore.provision.toolchain_status import toolchain_presence, toolchain_status
 
 from .. import console
 from ..config import (
-    DEFAULT_ACTIVE_TOOLCHAIN,
-    TOOLCHAINS,
     Config,
     deps_dir,
     load_config,
@@ -78,13 +78,6 @@ _HUB_WORDING = {
 }
 
 
-def _validated_toolchain(toolchain: str) -> str:
-    """Return *toolchain*, or raise ``ValueError`` when it is not one of ``TOOLCHAINS``."""
-    if toolchain not in TOOLCHAINS:
-        raise ValueError(f"Unknown toolchain '{toolchain}'. Choose one of {', '.join(TOOLCHAINS)}.")
-    return toolchain
-
-
 def _managers_for(cfg: Config) -> list[IPackageManager]:
     """Return the package managers this platform installs through, in preference order."""
     if cfg.is_windows:
@@ -103,15 +96,14 @@ def derived_selection(source: IDependencySource, cfg: Config) -> ToolchainSelect
     The toolchains follow sushicore's rule. The GPU component is on whatever the
     modules declare; ``docs/design/GPU_BACKEND_PROVISIONING/README.md`` §3 says why.
     """
-    present = {name: found
-               for name, found, _detail in probe.toolchain_status(cfg, False, home=K_HOME)}
-    return selection.derive(source, present).merged({"gpu": True})
+    present = toolchain_presence(cfg, home=K_HOME)
+    return replace(derive(source, present, chosen=cfg.toolchain), gpu=True)
 
 
 def build_pipeline(
     *,
     only: str = "provision",
-    selection: dict[str, bool] | None = None,
+    selection: ToolchainSelection | None = None,
     dry_run: bool = False,
     refresh_toolchains: bool = False,
     cfg: Config | None = None,
@@ -126,9 +118,8 @@ def build_pipeline(
     ``only`` selects a single step ('detect'|'install'|'configure') or all three
     in that order ('provision'), followed by the data step. By default one toolchain per
     capability the present modules require is provisioned, and none when the machine
-    already holds one. ``selection`` overrides that per
-    component (keys: ``install_intel_llvm``, ``install_acpp``, ``oneapi``,
-    ``gpu``), as gathered by ``hub install --customize``. ``data`` is false for
+    already holds one. ``selection``, as gathered by ``hub install --customize``, is
+    installed in its place. ``data`` is false for
     ``hub install --no-data``: the data step is left out and the inventory lists no data package.
     ``source``/``managers``/``data_source``/``downloader`` can be injected for tests.
     """
@@ -136,9 +127,6 @@ def build_pipeline(
     source = source or TomlDependencySource()
     managers = managers if managers is not None else _managers_for(cfg)
 
-    derived = derived_selection(source, cfg)
-    sel = (derived.merged(selection) if selection else derived).as_dict()
-    active_toolchain = _validated_toolchain(DEFAULT_ACTIVE_TOOLCHAIN)
 
     data_source = data_source or WorkspaceDataSource()
     placer = DataPlacer()
@@ -147,7 +135,7 @@ def build_pipeline(
         "detect":    DetectStep(source, managers,
                                 after_inventory=partial(report_readiness, source),
                                 data_rows=report.rows if data else None, console=console,
-                                toolchain_status=partial(probe.toolchain_status, home=K_HOME)),
+                                toolchain_status=partial(toolchain_status, home=K_HOME)),
         "install":   InstallDepsStep(source, managers, console=console),
         "configure": ConfigureStep(WorkspaceSink(workspace_root()), console=console),
     }
@@ -164,8 +152,8 @@ def build_pipeline(
         raise ValueError(f"Unknown step '{only}'. Choose from {STEP_NAMES}.")
 
     ctx = InstallContext(
-        cfg=cfg, selection=ToolchainSelection(**sel), consumer="sushistack",
-        active_toolchain=active_toolchain,
+        cfg=cfg, selection=selection or derived_selection(source, cfg), consumer="sushistack",
+        active_toolchain=cfg.toolchain,
         refresh_toolchains=refresh_toolchains, dry_run=dry_run, home=K_HOME,
         **_HUB_WORDING,
     )

@@ -206,8 +206,9 @@ names the desktop application's imgui, glfw3 and nlohmann-json, is owned by `gui
 
 The toolchain selection is sushicore's rule (`sushicore.provision.selection`): for each
 capability a present module requires, nothing installs when the machine already holds a
-toolchain that provides it, and otherwise the first one the fragment declares installs. An
-empty workspace gets the base tools alone.
+toolchain that provides it, and otherwise the first one the fragment declares installs. A workspace
+that names another member of the capability in `toolchain` gets that one. An empty workspace gets
+the base tools alone.
 When a module's own `setup` already fetched a library it pins, under `<sushicore home>/sources/`,
 `hub add` clones the module from that copy, without the network, points the clone's remote at the
 repository and fetches its history; offline, the clone holds only the copy's tag until
@@ -328,13 +329,12 @@ schema (the cmake, ninja and vcpkg paths) and the skeleton that loads the layers
 before 2026-09-22 wrote its local config, so the rename of the folder to `cli/` must not follow
 it, or the upgrade reads nothing.
 
-`TOOLCHAINS` lists the SYCL toolchains a user can select: intel-llvm is the primary one,
-adaptivecpp the secondary, and oneapi is supported. `TOOLCHAIN_COMPILERS` gives each a default
-compiler pair, so `sr toolchain <name>` is enough to switch. acpp compiles C++ only, so the C
-slot of its pair holds a plain C compiler; the project builds CXX only, which leaves `cc`
-unused but valid. `Config.toolchain` is persisted by `sr toolchain`. `llvm_root` and `acpp_exe`
-are how the toolchains other than oneAPI provide a SYCL compiler on Windows; `hub install`
-discovers them and writes them to `workspace.toml`.
+`Config.toolchain` is the SYCL toolchain of the workspace: the value of `toolchain` in
+`workspace.toml`, else sushicore's default. Every module reads it below its own files, so
+`sr toolchain <name>` and the like still decide for one module. `hub install` keeps the value, and a
+name sushicore does not know stops the command with the known ones. No `SR_*` variable overrides it,
+because `hub install` would write one module's choice into the workspace. The paths of the toolchains
+`hub install` finds go to `workspace.toml` beside it.
 
 ### `sushihub/console.py`
 

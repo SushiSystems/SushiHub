@@ -14,15 +14,17 @@ from __future__ import annotations
 from .. import console
 from ..setup import build_pipeline, build_uninstall_pipeline
 from sushicore.provision.selection import enabled_keys
+from sushicore.provision.toolchain_selection import ToolchainSelection
+from sushicore.provision.toolchains.adaptivecpp import ADAPTIVECPP, LLVM_WINDOWS_VERSION
 
 
 def run(step: str = "provision", dry_run: bool = False,
-        selection: dict[str, bool] | None = None, assume_yes: bool = False,
+        selection: ToolchainSelection | None = None, assume_yes: bool = False,
         refresh_toolchains: bool = False, with_data: bool = True) -> int:
     """Run one step, or all of them as ``provision``, and return a process exit code.
 
     What the present modules declare is provisioned; ``selection`` (from
-    --customize) overrides that per component. ``assume_yes`` pre-answers the
+    --customize) is installed in its place. ``assume_yes`` pre-answers the
     LLVM-download consent prompt so unattended runs (CI, scripted installs) don't
     need a TTY to proceed. ``with_data`` is false for ``--no-data``, which skips the
     modules' data packages.
@@ -44,10 +46,9 @@ def run(step: str = "provision", dry_run: bool = False,
         console.info(f"Installing: {', '.join(names) or 'base tools only'}.")
 
     # Consent for the Windows LLVM download precedes the progress spinner; see cli/README.md.
-    if (not dry_run and step in ("install", "provision") and ctx.selection.install_acpp
-            and ctx.cfg.is_windows):
+    if (not dry_run and step in ("install", "provision")
+            and ctx.selection.includes(ADAPTIVECPP.key) and ctx.cfg.is_windows):
         from sushicore.provision.llvm_plans.windows import find_windows_llvm
-        from sushicore.provision.toolchains.adaptivecpp import LLVM_WINDOWS_VERSION
         if find_windows_llvm() is None:
             if assume_yes:
                 console.info("--yes: proceeding with the LLVM download without prompting.")
