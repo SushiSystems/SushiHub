@@ -42,7 +42,7 @@ is the one listed.
 | pytest-timeout | `cli/tests/`, test extra | https://github.com/pytest-dev/pytest-timeout | `>=2.3` | 2.4.0 | MIT |
 | jsonschema | `cli/tests/`, test extra | https://github.com/python-jsonschema/jsonschema | `>=4.0` | 4.26.0 | MIT |
 | setuptools | build backend | https://github.com/pypa/setuptools | `>=61.0` | 82.0.1 | MIT |
-| sushicore | `cli/sushihub/` | https://github.com/SushiSystems/SushiCore | `[release]>=0.28.0` | its repository | Sushi Systems' own; see that repository's `LICENSE` and `NOTICE.md` |
+| sushicore | `cli/sushihub/` | https://github.com/SushiSystems/SushiCore | `[release]>=0.29.0` | its repository | Sushi Systems' own; see that repository's `LICENSE` and `NOTICE.md` |
 | cryptography | `cli/sushihub/`, through sushicore's `release` extra | https://github.com/pyca/cryptography | sushicore's | 45.0.7 | Apache-2.0 OR BSD-3-Clause |
 
 ## Toolchains `hub install` provisions

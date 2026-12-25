@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-25 — cli: Raised sushicore to 0.29.0 with the other repositories of the stack (`cli/pyproject.toml`).
 - 2026-12-25 — cli: Raised sushicore to 0.28.0 with the other repositories of the stack (`cli/pyproject.toml`).
 - 2026-12-25 — setup: Offered SushiSYCL in `hub install --customize`; the toolchains and their labels come from sushicore's one table (`customize.py`).
 - 2026-12-25 — setup: Fixed `hub install` writing `intel-llvm` over the toolchain a workspace had chosen (`factory.py`).
