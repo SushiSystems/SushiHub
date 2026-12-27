@@ -66,6 +66,6 @@ what `hub update` does to find out whether a newer one exists.
 `hub` then posts the product to `/api/licenses/token` and writes what comes back, the bare token and
 nothing else, to `<workspace>/sushiengine/sushi-licence.jwt`. The token is an Ed25519 JWT whose
 `exp` is the earlier of the licence's expiry and thirty days from issue; the engine reads the file
-at start-up and verifies it offline against `/.well-known/jwks.json`. Renewal is `hub`'s job, and
-`hub update sushiengine` writes the file again. What the engine does once the token has expired is
-the engine's own design, not this page's.
+at start-up and verifies it offline against the public key its build carries, one of those in
+`/.well-known/jwks.json`. Renewal is `hub`'s job, and `hub update sushiengine` writes the file
+again. What the engine does once the token has expired is the engine's own design, not this page's.

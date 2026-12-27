@@ -13,7 +13,7 @@ from sushicore.console_memory import RecordingConsole
 from sushicore.release_manifest import K_FILE_NAME, InstallAdditions
 
 from sushihub.services import modules, presence, status_report
-from sushihub.services.identity import Account, ReleaseInfo
+from sushihub.services.identity import Account, LicenceToken, ReleaseInfo
 from sushihub.services.memory.account import InMemoryAccount
 from sushihub.services.memory.git import InMemoryGit
 from sushihub.services.memory.ports import memory_ports
@@ -175,6 +175,7 @@ def test_update_refreshes_a_binary_module_through_sushi_id(tmp_path, monkeypatch
     binary_install(root / "sushiengine")
     release = ReleaseInfo("1.4.2", "linux-x64", "https://cdn.test/e.zip", "00", 3, "")
     account = InMemoryAccount(Account("acc-1", "ada@example.com", ()), signed_in=True,
+                              licences={"sushiengine": LicenceToken("jwt", "2026-12-29")},
                               releases={("sushiengine", "linux-x64"): release})
     git, out = InMemoryGit(), RecordingConsole()
     ports = memory_ports(console=out, git=git, account=account)

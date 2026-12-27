@@ -13,9 +13,16 @@ import json
 import pytest
 from sushicore.release_manifest import K_FILE_NAME, read_release_manifest
 
+from sushihub.errors import SushiAccountError
 from sushihub.services import binary, licence_file, modules
 from sushihub.services.catalog import CATALOG
-from sushihub.services.identity import Account, LicenceToken, ReleaseInfo
+from sushihub.services.identity import (
+    Account,
+    AccountUnreachable,
+    LicenceToken,
+    NoLicence,
+    ReleaseInfo,
+)
 from sushihub.services.licence_file import LICENCE_FILE
 from sushihub.services.memory.account import InMemoryAccount
 from sushihub.services.memory.git import InMemoryGit
@@ -184,13 +191,78 @@ def test_add_dry_run_says_it_would_install_the_release(workspace, out):
 
 
 def test_update_says_a_binary_install_is_already_the_latest(workspace, out):
-    """An install at the latest release is reported as such and rewrites nothing."""
+    """An install at the latest release is reported as such and nothing is downloaded."""
     binary_install(workspace / "sushiengine", "1.4.2")
     account = engine_account(workspace / "served", "1.4.2")
     rc = modules.update(["sushiengine"], ports=memory_ports(console=out, account=account))
     assert rc == 0
     assert said(out, "binary 1.4.2 is the latest release.")
-    assert not (workspace / "sushiengine" / LICENCE_FILE).exists()
+    assert not said(out, "downloading")
+
+
+def test_update_of_the_latest_release_replaces_an_older_licence(workspace, out):
+    """A current install gains the token Sushi Account issues now, and its expiry is printed."""
+    root = workspace / "sushiengine"
+    binary_install(root, "1.4.2")
+    (root / LICENCE_FILE).write_text("older-jwt", encoding="utf-8")
+    account = engine_account(workspace / "served", "1.4.2")
+    rc = modules.update(["sushiengine"], ports=memory_ports(console=out, account=account))
+    assert (rc, (root / LICENCE_FILE).read_text(encoding="utf-8")) == (0, "licence-jwt")
+    assert said(out, f"licence valid to {LICENCE_EXPIRY}")
+
+
+class NoTokenAccount(InMemoryAccount):
+    """An account that resolves releases and fails every request for a licence token."""
+
+    def __init__(self, failure: SushiAccountError, release: ReleaseInfo) -> None:
+        """Keeps the *failure* each request for a token raises."""
+        super().__init__(ACCOUNT, signed_in=True,
+                         releases={("sushiengine", DEFAULT_PLATFORM): release})
+        self._failure = failure
+
+    def licence_token(self, product: str) -> LicenceToken:
+        """Raises the failure."""
+        raise self._failure
+
+
+@pytest.mark.parametrize("failure", [
+    NoLicence("This account holds no live licence for sushiengine."),
+    AccountUnreachable("Sushi Account did not answer."),
+])
+def test_update_of_the_latest_release_keeps_the_old_licence_when_no_token_comes(
+        workspace, out, failure):
+    """A refusal or a silent server leaves the old file, and one error line says both."""
+    root = workspace / "sushiengine"
+    binary_install(root, "1.4.2")
+    (root / LICENCE_FILE).write_text("older-jwt", encoding="utf-8")
+    release = ReleaseInfo("1.4.2", DEFAULT_PLATFORM, "", "", 0, "")
+    rc = modules.update(["sushiengine"], ports=memory_ports(
+        console=out, account=NoTokenAccount(failure, release)))
+    assert (rc, (root / LICENCE_FILE).read_text(encoding="utf-8")) == (1, "older-jwt")
+    assert out.texts("error") == [
+        f"sushiengine: the licence was not renewed and the old file stays: {failure}"]
+
+
+def test_update_reports_a_renewed_licence_that_cannot_be_written(workspace, out):
+    """A write the disk refuses is one error line and a failed update, not a traceback."""
+    root = workspace / "sushiengine"
+    binary_install(root, "1.4.2")
+    (root / LICENCE_FILE).mkdir()
+    account = engine_account(workspace / "served", "1.4.2")
+    assert modules.update(["sushiengine"], ports=memory_ports(console=out, account=account)) == 1
+    assert [line.partition(": [")[0] for line in out.texts("error")] == [
+        "sushiengine: the renewed licence could not be written"]
+
+
+def test_update_keeps_the_old_licence_when_the_release_cannot_be_asked_for(workspace, out):
+    """An account that resolves no release is reported in one line and the old file stays."""
+    root = workspace / "sushiengine"
+    binary_install(root, "1.4.2")
+    (root / LICENCE_FILE).write_text("older-jwt", encoding="utf-8")
+    account = InMemoryAccount(ACCOUNT, signed_in=True)
+    rc = modules.update(["sushiengine"], ports=memory_ports(console=out, account=account))
+    assert (rc, (root / LICENCE_FILE).read_text(encoding="utf-8")) == (1, "older-jwt")
+    assert len(out.texts("error")) == 1
 
 
 def test_update_downloads_a_newer_release_and_writes_the_licence_again(workspace, out):

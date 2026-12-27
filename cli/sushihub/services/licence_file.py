@@ -43,7 +43,7 @@ def read_licence_expiry(root: Path) -> str | None:
     """Return when the licence at *root* stops being valid.
 
     Reads the ``exp`` claim out of the token's payload without checking the
-    signature, which is the engine's job and needs Sushi Account's JWKS.
+    signature, which is the engine's job under the public key it carries.
 
     Args:
         root: The install's directory.

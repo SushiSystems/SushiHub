@@ -152,10 +152,9 @@ Every one of these needs a Sushi ID endpoint (see "What other repositories must 
 run the `hub` side against a fake server that speaks the agreed shapes
 (`contract/sushi-account.md`), so the two repositories can move in parallel.
 
-The two sides of the licence file do not meet yet. `hub` writes the token of Sushi Account, a JWT,
-to `sushi-licence.jwt` at the root of the install. The engine reads `licence.json` in its `local/`
-folder, a JSON file with a signature of its own that nobody issues. Phase 8 waits on the owner's
-choice between the two.
+Both sides use one licence file. `hub` writes the token of Sushi Account, a JWT, to
+`sushi-licence.jwt` at the root of the install, and the engine reads it there and checks its
+signature against the public key its build carries.
 
 ### The JSON contract
 
@@ -254,7 +253,7 @@ same thing run in parallel.
 | 5 | Sushi ID endpoints, in sushiweb. Waits on none here. | built |
 | 6 | `sushihub/gui`: skeleton, bridge, five screens, generated forms. Waits on 2; 4 alongside. | built |
 | 7 | `hub add sushiengine` source-or-binary; download, verify, unpack; licence file. Waits on 4, 5. | verified |
-| 8 | sushiengine: binary command set; `se editor --project`; runtime licence client. All three exist there (its DISTRIBUTION_AND_PLATFORMS phases 15 and 17). Missing: one licence file both sides use. Waits on 7. | building |
+| 8 | sushiengine: binary command set; `se editor --project`; runtime licence client. All three exist there (its DISTRIBUTION_AND_PLATFORMS phases 15 and 17). Missing: the public key of Sushi Account in the engine's build. Waits on 7. | building |
 | 9 | Install scripts fetch the desktop application; both journeys walked end to end. Waits on 6, 8. | planned |
 | 10 | Data packages: `[data.*]` tables, store, verified download and placement, `--no-data`, doctor rows ([DATA_PACKAGES.md](DATA_PACKAGES.md)) | verified |
 | 11 | Adopt include(SushiBuild) on CMake 3.29 and build_gate admission in gui/ ([GUI_BUILD_THROUGHPUT.md](GUI_BUILD_THROUGHPUT.md)) | built |

@@ -18,10 +18,10 @@ from typer.testing import CliRunner
 from sushicore.release_manifest import InstallAdditions, ReleaseVerifier
 
 from sushihub.cli import app
-from sushihub.services import release_key, status_report
+from sushihub.services import licence_file, release_key, status_report
 from sushihub.services.release_key import K_NO_KEY, verifier_for
 from sushihub.services.hub_install import ALIAS_MARKER
-from sushihub.services.identity import SushiAccount
+from sushihub.services.identity import LicenceToken, SushiAccount
 from sushihub.services.catalog import CATALOG
 from sushihub.services.token_store import MemoryStore
 
@@ -215,6 +215,24 @@ def test_the_licence_file_and_local_folder_a_manifest_names_leave_it_verified(
 
     assert _checked_row(report, "sushiengine")["binary"]["verified"] is True
     assert report.warnings == []
+
+
+def test_a_foreign_file_beside_the_licence_file_hub_wrote_leaves_the_install_unverified(
+        tmp_path, monkeypatch):
+    root = workspace_at(tmp_path / "ws", monkeypatch)
+    install = root / "sushiengine"
+    seal_tree(install, publisher_signer(), product="sushiengine",
+              additions=InstallAdditions(files=frozenset({"sushi-licence.jwt"}),
+                                         folders=frozenset({"local"})))
+    licence_file.store_licence(install, LicenceToken("token", "2027-01-26T00:00:00+00:00"))
+    (install / "foreign.jwt").write_text("token", encoding="utf-8")
+
+    report = status_report.build_status(home=tmp_path, client_factory=_never_called, verify=True,
+                                        verifier=publisher_verifier)
+
+    assert _checked_row(report, "sushiengine")["binary"]["verified"] is False
+    (warning,) = report.warnings
+    assert "in 1 file(s): foreign.jwt: not named" in warning
 
 
 def test_a_build_with_no_release_key_gives_no_verdict_and_says_so(tmp_path, monkeypatch):

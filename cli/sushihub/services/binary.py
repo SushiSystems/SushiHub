@@ -112,9 +112,31 @@ def add(name: str, dest: Path, requested: bool, *, ports: Ports) -> bool:
     return install(name, dest, client, ports=ports)
 
 
+def _renew_licence(name: str, dest: Path, client: AccountClient, ports: Ports) -> bool:
+    """Write a licence token issued now into the install at *dest*.
+
+    Returns:
+        Whether the token was written. A failure is one error line, and the old file stays when
+        Sushi Account gives no token.
+    """
+    out = ports.console
+    try:
+        token = client.licence_token(name)
+    except SushiAccountError as error:
+        out.error(f"{name}: the licence was not renewed and the old file stays: {error}")
+        return False
+    try:
+        expires_at = licence_file.store_licence(dest, token)
+    except OSError as error:
+        out.error(f"{name}: the renewed licence could not be written: {error}")
+        return False
+    out.info(f"{name}: licence renewed; licence valid to {expires_at}.")
+    return True
+
+
 @_reported
 def update(name: str, dest: Path, *, ports: Ports) -> bool:
-    """Reinstall *name* when Sushi Account holds a release newer than the one at *dest*.
+    """Reinstall *name* from a newer release, or renew the licence of the latest one at *dest*.
 
     Args:
         name: The module to refresh.
@@ -123,8 +145,8 @@ def update(name: str, dest: Path, *, ports: Ports) -> bool:
             gives none.
 
     Returns:
-        Whether the install is the latest release afterwards. One that already
-        was counts as success and downloads nothing.
+        Whether the install is the latest release with a licence issued now. One that already was
+        the latest downloads nothing; when no licence token comes, its old licence file stays.
     """
     out = ports.console
     client = ports.account()
@@ -136,7 +158,7 @@ def update(name: str, dest: Path, *, ports: Ports) -> bool:
     installed = read_release(dest)
     if installed is not None and installed.version == info.version:
         out.info(f"{name}: binary {installed.version} is the latest release.")
-        return True
+        return _renew_licence(name, dest, client, ports)
     was = installed.version if installed else "an unreadable install"
     out.info(f"{name}: {was} -> {info.version}; downloading.")
     return install(name, dest, client, info=info, ports=ports)

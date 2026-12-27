@@ -39,7 +39,7 @@ two see "Machine-readable output".
 | `hub add <sushiruntime\|sushiengine\|sushiai\|sushiblas\|sushitrack\|all> [--dry-run] [--skip-install] [--binary]` | Bring one or more modules into the workspace, install each one's CLI, and provision what they declare. `--skip-install` leaves the dependencies to a later `hub install`. `--binary` installs sushiengine from its release rather than its source; see "Binary installs". Aliases: `sr`, `se`, `sa`, `sb`, `st`. |
 | `hub link <module> <path> [--dry-run] [--skip-install]` | Register an existing checkout outside the workspace as a module, without cloning, then provision what it declares. `--skip-install` leaves that to a later `hub install`. Same names and aliases as `hub add`. |
 | `hub install-cli <module…> [--dry-run]` | Install a module's own CLI into an isolated pipx venv; `sushicore` arrives from PyPI as its dependency. Always editable. Same names, aliases and `all` as `hub add`. |
-| `hub update [module…] [--dry-run]` | Upgrade `hub` itself, then run `git pull --ff-only` on present modules, cloned or linked. A binary install asks Sushi Account for the latest release and downloads it when the version differs. No arguments means all. |
+| `hub update [module…] [--dry-run]` | Upgrade `hub` itself, then run `git pull --ff-only` on present modules, cloned or linked. A binary install asks Sushi Account for the latest release, downloads it when the version differs, and writes a new licence file either way. No arguments means all. |
 | `hub sync [--dry-run]` | Update every module, then install missing dependencies. |
 | `hub pin <library> <version> [--commit HASH] [--dry-run]` | Move one Sushi library's `[sushisystems.<library>]` pin in every module of the workspace that pins it, to the release tag and the commit it points at. `--commit` names the commit when the repository is out of reach. Commit each module afterwards. `hub pin sushicore <version>` sets `sushicore>=<version>` (the lower bound only, whatever form the requirement had) in the `cli/pyproject.toml` of every module of the workspace and of the hub, since `sushicore` is a Python package, and moves `K_TOOLING_MINIMUM_VERSION` in each `tools/settings.py` to the same version. |
 | `hub pins [--json] [--latest]` | List, per Sushi library, the version each module of the workspace pins, read from the `[sushisystems.<library>]` tables and, for `sushicore`, from the requirement in each `cli/pyproject.toml` (a split compares the version the requirement names). A library pinned at more than one version gets a line naming the modules, and the command exits 1; otherwise it exits 0. `--latest` adds a Latest column, the highest `vX.Y.Z` tag of the library's repository, read with `git ls-remote --tags`. `--json` prints the pins and splits. |
@@ -179,7 +179,7 @@ version out of it through `sushicore.release_manifest` ("binary 1.4.2") and, onl
 `hub status --verify`, verifies the placed install against it: `binary.verified` is false, with one
 warning and exit code 1, when a sealed file changed or went missing or an unnamed file appeared.
 Without the flag it is null and nothing is hashed. Beside it `hub` writes `sushi-licence.jwt`, the licence token Sushi Account issued,
-which the engine reads at start-up and verifies offline against Sushi Account's JWKS. `hub` asks for
+which the engine reads at start-up and verifies offline under the public key it carries. `hub` asks for
 that token before it downloads anything, so an account that holds no licence is refused with the
 workspace, and any earlier install, untouched.
 
@@ -187,8 +187,10 @@ A release brings its own sushiruntime and sushiblas, so it declares no dependenc
 nothing provisions after it: a licensed user never downloads a SYCL toolchain. It also installs no
 module CLI; `se` arrives inside the package.
 
-`hub update sushiengine` asks for the latest release, says the install is already the latest when
-the versions match, and downloads the new one and writes the licence file again when they do not.
+`hub update sushiengine` asks for the latest release and downloads it when the versions differ.
+When they match it downloads nothing. Either way it asks for a new licence token and writes the
+licence file again. When Sushi Account gives no token, the old file stays, one line says why, and
+the command exits 1.
 `hub add sushiengine` on a directory that is already a binary install leaves it alone.
 
 ## How dependencies are chosen
@@ -456,8 +458,8 @@ passes the verifier of a key pair it generated.
 
 ### `sushihub/services/licence_file.py`
 
-`hub` writes the token bare into the module's own directory. The engine verifies it offline
-against Sushi Account's JWKS at start-up, which is why the file holds the token and nothing
+`hub` writes the token bare into the module's own directory. The engine verifies it offline at
+start-up under the public key it carries, which is why the file holds the token and nothing
 around it.
 
 ### `sushihub/services/module_manifest.py`
