@@ -75,6 +75,7 @@ _HUB_WORDING = {
     "removal_hint": "(`hub remove --all` does it for you).",
     "fallback_hint": "Re-run `hub install --customize` and also pick intel-llvm as a fallback.",
     "refresh_command": "hub install --refresh-toolchains",
+    "devices_command": "hub devices",
 }
 
 
@@ -93,8 +94,8 @@ def _managers_for(cfg: Config) -> list[IPackageManager]:
 def derived_selection(source: IDependencySource, cfg: Config) -> ToolchainSelection:
     """Return what a bare ``hub install`` installs for *source* on this machine.
 
-    The toolchains follow sushicore's rule. The GPU component is on whatever the
-    modules declare; ``docs/design/GPU_BACKEND_PROVISIONING/README.md`` §3 says why.
+    The toolchains follow sushicore's rule. The run serves GPUs whatever the modules
+    declare; ``docs/design/GPU_BACKEND_PROVISIONING/README.md`` §3 says why.
     """
     present = toolchain_presence(cfg, home=K_HOME)
     return replace(derive(source, present, chosen=cfg.toolchain), gpu=True)

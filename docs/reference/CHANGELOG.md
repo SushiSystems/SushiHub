@@ -3,6 +3,12 @@
 ## Unreleased
 
 - 2026-12-27 — cli: Raised `sushicore` to 0.30.0, which holds the devices of a machine and their levels (`cli/pyproject.toml`).
+- 2026-12-26 — setup: Fixed `hub install --customize` waiting for a key where the output is no terminal, and read the keys through sushicore (`component_picker.py`).
+- 2026-12-26 — setup: Named in `hub install` only the GPU toolkits it brings; one that is here and serves the cards stays in use (`services/setup.py`).
+- 2026-12-26 — hub: Added `hub devices`, which lists the GPUs and the processor and sets what each is used for by every Sushi program (`cli.py`, `services/devices.py`).
+- 2026-12-26 — setup: Followed the levels of `hub devices` in `hub install` and `hub doctor`, with a row for each GPU (`services/setup.py`).
+- 2026-12-26 — setup: Removed the GPU row of `hub install --customize` (breaking); it asks what each device is used for, then for the toolchains (`customize.py`).
+- 2026-12-26 — docs: Described the toolkits `hub install` brings for NVIDIA, AMD and Intel cards on Windows and Linux; ROCm on Windows and a second maker's card come from sushicore (`INSTALL.md`, `GPU_BACKEND_PROVISIONING`).
 - 2026-12-25 — cli: Raised sushicore to 0.29.3, which ends what a stopped command left running and never waits for a dead build edge (`cli/pyproject.toml`).
 - 2026-12-25 — cli: Raised sushicore to 0.29.0 with the other repositories of the stack (`cli/pyproject.toml`).
 - 2026-12-25 — cli: Raised sushicore to 0.28.0 with the other repositories of the stack (`cli/pyproject.toml`).

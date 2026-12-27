@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from typing import Callable
 
-from sushicore.provision import probe
 from sushicore.provision.detect_step import DetectStep as CoreDetectStep
 from sushicore.provision.toolchain_status import toolchain_status as machine_toolchain_status
 
@@ -41,7 +40,6 @@ class DetectStep(CoreDetectStep):
         after_inventory: Called once the inventory table has been printed.
         inventory: Returns the rows in place of probing the machine; sushicore's probe when None.
         toolchain_status: Reads the SYCL toolchains off the machine.
-        gpu_vendor: Reads the discrete-GPU vendor off the machine.
         data_rows: Returns the rows of the data packages, which follow their owner's rows.
         console: The console the step prints through.
     """
@@ -51,13 +49,11 @@ class DetectStep(CoreDetectStep):
                  after_inventory: Callable[[InstallContext, list[Dependency]], None] | None = None,
                  *, inventory: Inventory | None = None,
                  toolchain_status=machine_toolchain_status,
-                 gpu_vendor=probe.detect_gpu_vendor,
                  data_rows: Callable[[], list[InventoryRow]] | None = None,
                  console=None) -> None:
         """Wire the sources, the managers, the machine probes, the inventory and the data rows."""
         super().__init__(source, managers, after_inventory,
-                         toolchain_status=toolchain_status, gpu_vendor=gpu_vendor,
-                         console=console)
+                         toolchain_status=toolchain_status, console=console)
         self._inventory = inventory
         self._data_rows = data_rows
 

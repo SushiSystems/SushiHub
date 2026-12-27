@@ -48,10 +48,18 @@ library that needs them.
 
 - SushiRuntime needs a SYCL compiler. If you already have intel/llvm, AdaptiveCpp or oneAPI, it uses
   that. If you have none, it installs intel/llvm.
-- If you have an NVIDIA card, you also get the newest CUDA that your driver and the compiler
-  support. It doesn't need administrator rights.
+- The toolkit of your graphics cards comes along, on Windows and on Linux, and there is no option to
+  pass. An NVIDIA card gets the newest CUDA that its driver and the compiler support, and an AMD card
+  the newest ROCm that knows it; ROCm is about 5 GB to download and up to 13 GB on disk. An Intel card
+  needs its driver alone, which `hub install` takes from your distribution on Linux. A machine with
+  cards of two makers gets both.
+- A CUDA or ROCm you installed yourself stays in use when it serves your cards, and nothing is
+  downloaded in its place.
+- The GPU inside your processor is left alone when you have a card. `hub devices` lists what each device
+  is used for: `hub devices integrated share` adds that GPU, and `hub devices 9060 off` leaves a card out.
+- CUDA and ROCm go into the workspace and need no administrator rights.
 
-`hub install --customize` lets you choose differently. To clone now and download later, pass
+`hub install --customize` asks for the devices and the toolchains. To clone now and download later, pass
 `--skip-install` to `hub add` or `hub link`.
 
 ## Check that it worked

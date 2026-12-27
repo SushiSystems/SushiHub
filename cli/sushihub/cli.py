@@ -19,8 +19,9 @@ from typing import List, Optional
 
 import typer
 from sushicore import entry
-from sushicore.command_surface import register_records_commands
+from sushicore.command_surface import register_devices_command, register_records_commands
 from sushicore.docs_bundle import register_docs_commands
+from sushicore.machine_device_chooser import machine_device_chooser
 from sushicore.root_options import version_line, version_option
 from sushicore.typer_help import help_group
 from sushicore.workspace import has_marker, walk_up
@@ -32,6 +33,7 @@ from .errors import HubError
 from .services.catalog import CATALOG, library_repo
 from .services.ports import GitClient, Ports
 from .services import bump as bump_svc
+from .services.devices import HubDevices
 from .services import fetched_sources as fetched_sources_svc
 from .services import gui as gui_svc
 from .services import migrate as migrate_svc
@@ -52,6 +54,7 @@ K_NO_CHECKOUT = ("hub docs bundle builds the documentation of a SushiHub checkou
                  "and must be run inside one.")
 
 _help_group = help_group(console.current)
+_device_chooser = machine_device_chooser("hub", console, setup="install")
 
 
 def _finish_returned(_value: object, **_options: object) -> None:
@@ -325,8 +328,8 @@ def update(
 def install(
     customize: bool = typer.Option(
         False, "--customize",
-        help="Pick which components to install in an interactive TUI instead of "
-             "what the present modules declare."),
+        help="Set what each device is used for, then pick the toolchains to install, instead "
+             "of what the present modules declare."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Show, don't change."),
     yes: bool = typer.Option(
         False, "--yes", "-y",
@@ -343,7 +346,8 @@ def install(
 
     Installs what the present modules declare, then downloads each data package they
     declare into dependencies/data and copies it where the module reads it, after checking
-    its size and SHA-256. Use [bold]--customize[/bold] to add or drop a toolchain.
+    its size and SHA-256. The toolkits of the GPU makers follow [bold]hub devices[/bold]. Use
+    [bold]--customize[/bold] to add or drop a toolchain and to set the devices.
     """
     selection = None
     if customize:
@@ -351,6 +355,8 @@ def install(
         from .setup.dependency_source import TomlDependencySource
         from .config import load_config
         from .setup.factory import derived_selection
+        if customize_svc.choose_devices(_device_chooser) != 0:
+            _finish(1)
         defaults = derived_selection(TomlDependencySource(), load_config())
         selection = customize_svc.choose_components(defaults)
         if selection is None:
@@ -358,6 +364,10 @@ def install(
     _finish(setup_svc.run("provision", dry_run=dry_run, selection=selection,
                           assume_yes=yes, refresh_toolchains=refresh_toolchains,
                           with_data=not no_data))
+
+
+register_devices_command(app, HubDevices(_device_chooser, console), program="hub",
+                         panel=K_DEPENDENCIES)
 
 
 @app.command(

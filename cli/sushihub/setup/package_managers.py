@@ -21,7 +21,6 @@ from sushicore.provision.packages import (  # noqa: F401
     download,
     ensure_intel_oneapi_repo,
     gh_tagged_asset,
-    install_gpu_stack,
     refresh_windows_path,
     tools_dir,
 )

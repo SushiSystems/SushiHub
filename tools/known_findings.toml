@@ -106,13 +106,6 @@ backlog = "B-60"
 [[finding]]
 checker = "documentation/check_module_install.py"
 rule = "rule_no_workspace_in_code"
-path = "cli/sushihub/services/customize.py"
-count = 1
-backlog = "B-60"
-
-[[finding]]
-checker = "documentation/check_module_install.py"
-rule = "rule_no_workspace_in_code"
 path = "cli/sushihub/services/modules.py"
 count = 7
 backlog = "B-60"

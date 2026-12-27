@@ -19,7 +19,7 @@ K_SUSHICORE_GROUPS = ("backlog", "design")
 K_GROUPS = {
     "Workspace": ["init", "home", "status", "docs"],
     "Modules": ["add", "link", "install-cli", "update", "sync", "pin", "pins", "bump"],
-    "Dependencies": ["install", "doctor", "remove", "clean", "migrate"],
+    "Dependencies": ["install", "devices", "doctor", "remove", "clean", "migrate"],
     "Account": ["login", "logout", "whoami", "license"],
     "Desktop app": ["gui"],
 }
@@ -67,6 +67,7 @@ def test_no_command_is_listed_under_a_group_it_does_not_belong_to():
 
 
 @pytest.mark.parametrize(("args", "example"), [
+    (("devices", "--help"), "hub devices integrated share"),
     (("add", "--help"), "hub add sr"),
     (("gui", "build", "--help"), "hub gui build"),
 ])

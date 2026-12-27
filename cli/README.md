@@ -35,7 +35,7 @@ two see "Machine-readable output".
 | Command | What it does |
 |---|---|
 | `hub init` | Write the `.sushistack` workspace marker and add `dependencies/` to `.gitignore`. |
-| `hub install [--customize] [--dry-run] [--yes] [--refresh-toolchains] [--no-data]` | Download and install shared dependencies, then the data packages the present modules declare. `--customize` opens an interactive picker over the toolchains and the GPU toolkit, which is on by default. `--yes` answers the LLVM-download prompt for unattended runs. `--refresh-toolchains` re-downloads an installed SYCL toolchain, which is otherwise reused forever; reused installs report the release they came from and say when they carry no sanitizer runtime. `--no-data` skips the data packages; see "Data packages". |
+| `hub install [--customize] [--dry-run] [--yes] [--refresh-toolchains] [--no-data]` | Download and install shared dependencies, then the data packages the present modules declare. The GPU toolkits follow the levels of `hub devices`. `--customize` sets those levels first and then opens an interactive picker over the toolchains. `--yes` answers the LLVM-download prompt for unattended runs. `--refresh-toolchains` re-downloads an installed SYCL toolchain, which is otherwise reused forever; reused installs report the release they came from and say when they carry no sanitizer runtime. `--no-data` skips the data packages; see "Data packages". |
 | `hub add <sushiruntime\|sushiengine\|sushiai\|sushiblas\|sushitrack\|all> [--dry-run] [--skip-install] [--binary]` | Bring one or more modules into the workspace, install each one's CLI, and provision what they declare. `--skip-install` leaves the dependencies to a later `hub install`. `--binary` installs sushiengine from its release rather than its source; see "Binary installs". Aliases: `sr`, `se`, `sa`, `sb`, `st`. |
 | `hub link <module> <path> [--dry-run] [--skip-install]` | Register an existing checkout outside the workspace as a module, without cloning, then provision what it declares. `--skip-install` leaves that to a later `hub install`. Same names and aliases as `hub add`. |
 | `hub install-cli <module…> [--dry-run]` | Install a module's own CLI into an isolated pipx venv; `sushicore` arrives from PyPI as its dependency. Always editable. Same names, aliases and `all` as `hub add`. |
@@ -45,7 +45,8 @@ two see "Machine-readable output".
 | `hub pins [--json] [--latest]` | List, per Sushi library, the version each module of the workspace pins, read from the `[sushisystems.<library>]` tables and, for `sushicore`, from the requirement in each `cli/pyproject.toml` (a split compares the version the requirement names). A library pinned at more than one version gets a line naming the modules, and the command exits 1; otherwise it exits 0. `--latest` adds a Latest column, the highest `vX.Y.Z` tag of the library's repository, read with `git ls-remote --tags`. `--json` prints the pins and splits. |
 | `hub bump <library> <tag> [--dry-run] [--skip MODULE]... [--only MODULE]...` | Move one Sushi library to a release tag in every module of the workspace that takes it, lowest tier first. For `sushicore` it writes `sushicore>=<version>` in each `cli/pyproject.toml` and sets `K_TOOLING_MINIMUM_VERSION` in each `tools/settings.py` to the same version, so `check_sushicore_pin` passes. After each move the module's `sushicore.tools.check_all` runs, and the command exits 1 when one fails. Nothing is committed. `--dry-run` lists the modules and changes nothing. `--skip` leaves a module untouched and `--only` moves just the modules named; either prints the others as skipped. For `sushicore` it also reaches repositories beside the module checkouts whose tools come from sushicore, and the To column shows the requirement it writes. |
 | `hub status [--json] [--check-updates] [--verify]` | Which modules are present, in which form, on which branch and how far from upstream, and whether dependencies are installed. It reads the disk only; `--verify` hashes each binary install and proves it against its signed manifest, and exits 1 when one is refused; `--check-updates` first fetches every checkout and asks Sushi Account for each binary install's latest release. Its `--json` is the global flag under another name, kept for scripts written against the old spelling. |
-| `hub doctor` | Check tools, compilers, dependencies and data packages; report what is missing. A data package is listed with its owner as `OK`, `MISSING` or `CORRUPT`. |
+| `hub devices [NAME] [LEVEL] [--choose]` | List the GPUs and the processor, or set what one is used for: `off`, `build`, `use`, `share`, `main` or `auto`. The choice holds for every Sushi program of this user; sushicore's [command surface](https://github.com/SushiSystems/SushiCore/blob/main/docs/reference/COMMAND_SURFACE.md#the-devices) has the details. |
+| `hub doctor` | Check tools, compilers, GPUs, dependencies and data packages; report what is missing. A data package is listed with its owner as `OK`, `MISSING` or `CORRUPT`. |
 | `hub remove [--gpu] [--all] [--dry-run] [--yes]` | Remove installed dependencies. `--all` removes the whole `dependencies/` tree and asks first unless `--yes` is given. |
 | `hub clean [--dry-run]` | Remove each library copy a module's own `setup` fetched under `<sushicore home>/sources/` that no module of the workspace pins any more. `hub status` lists them. |
 | `hub migrate [--to PATH] [--dry-run] [--rollback] [--finalize [--drop-link]] [--yes]` | Move the `dependencies/` tree to another directory and leave a link at the old path; see "Moving the dependency tree". |
@@ -196,8 +197,8 @@ the versions match, and downloads the new one and writes the licence file again 
 package ships and each present module's own `cli/sushistack.deps.toml`, keeps the entries that
 name a package for the current platform, and installs the ones that are missing. No dependency
 name lives in the installer code. The SYCL toolchains are sushiruntime's entries, not this
-repository's; the GPU toolkit is on for every workspace and follows the detected GPU vendor
-(`sushihub/setup/factory.py`, `derived_selection`); the base fragment carries only cmake, ninja,
+repository's; every workspace gets the GPU toolkits, one for each maker with a device at `build` or
+above in `hub devices` (`sushihub/services/setup.py`). The base fragment carries only cmake, ninja,
 gtest, opencl and pkgconf and ships in `sushicore.provision.manifests`.
 
 A fragment this package ships is owned by the name in its filename. So `gui.deps.toml`, which
@@ -386,12 +387,14 @@ flag.
 
 ### `sushihub/services/customize.py`
 
-What the present modules declare installs by default. The picker is the escape hatch for a user
-who wants to add or drop one of the heavy components. It opens on that derived selection and
+What the present modules declare installs by default. `--customize` first opens sushicore's device
+picker, the one of `hub devices --choose`, and then the one of `component_picker.py`, for a user who
+wants to add or drop a toolchain. It opens on that derived selection and
 lays the components out as a checklist, one row per component, with a pointer on the focused
 row. Up and down move between rows, space toggles the focused one, enter continues, and a final
-confirmation guards against an accidental enter. Capturing keys directly and rendering with
-rich means the picker needs no extra dependency.
+confirmation guards against an accidental enter. `component_checklist.py` holds the boxes and the
+focus without a terminal, and the keys come from sushicore's `KeyReader`. Where the input or the
+output is no terminal, nothing is asked and the derived selection is installed.
 
 ### `sushihub/services/gui.py`
 
