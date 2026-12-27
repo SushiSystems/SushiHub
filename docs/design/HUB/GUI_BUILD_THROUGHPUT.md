@@ -1,39 +1,43 @@
 # GUI build throughput and workspace caching
 
-This page details `HUB` phases 11 and 12: aligning the SushiHub desktop GUI (`gui/`) with
-`sushicore`'s shared `SushiBuild` CMake policy and closing the two workspace-wide tooling gaps
-found across the SushiStack (`ccache` provisioning and `sushicore` launcher drift).
+This page details `HUB` phases 11 and 12: the desktop application (`gui/`) builds under
+`sushicore`'s shared `SushiBuild` CMake policy, and the hub closes two workspace-wide tooling gaps,
+`ccache` provisioning and `sushicore` launcher drift.
 
-## Measured gaps
+## The application's build (phase 11)
 
-1. **`gui/` bypasses `SushiBuild` and `build_gate`.** `gui/CMakeLists.txt` requires CMake 3.25 and
-   sets no `CMAKE_LINKER_TYPE LLD`, no `-gline-tables-only`, no `CMAKE_EXPORT_COMPILE_COMMANDS`,
-   no `MultiThreadedDLL` / `_ITERATOR_DEBUG_LEVEL=0` ABI pinning, and no `build_gate.py` launcher.
-   Its `build/hub` tree compiles 31 units (2.8 CPU-min) and links 15 binaries (5 separate test
-   executables under `gui/tests/CMakeLists.txt`, each calling `gtest_discover_tests()` three times
-   at build time for `Small_`, `Medium_` and `Large_`). A stale `build/windows-x64` directory also
-   holds a broken `CMAKE_CXX_COMPILER-NOTFOUND` cache.
-2. **Zero compiler caching across the entire stack.** Every repository CLI invokes
-   `sushicore.build_admission.compiler_cache()`, which activates `ccache` only when `ccache` is on
-   `PATH` or set in `ccache_exe`. Because `hub setup` and `hub doctor` neither provision nor check
-   `ccache`, `ccache` is absent on the workstation and all eight CMake repositories compile 100%
-   uncached across branch switches, Debug/Release trees and `pkg-*` consumer package builds.
-3. **Divergent `sushicore` launcher paths across repositories.** `sushiruntime` and `sushiai`
-   configured `build_gate.py` against `site-packages/sushicore/build_gate.py`, while the other six
-   CMake repositories point at the editable workspace checkout `sushicore/source/sushicore/build_gate.py`.
-   `hub doctor` does not detect that drift.
+`gui/CMakeLists.txt` requires CMake 3.29, includes `SushiBuild` and calls
+`sushi_toolchain_bootstrap()`, `sushi_build_policy()`, `sushi_pin_abi()` and `sushi_sanitizers()`,
+so the linker, the debug information, the runtime library and the sanitizers are those of the
+other repositories. `hub gui build` (`cli/sushihub/services/gui.py`) configures the one tree
+`gui/build/hub` through `sushicore`'s `CMakeDriver` and gives it the launcher of
+`build_admission`, so a compile of the application is admitted by the same gate as the others.
 
-## SOLID design
+The five test files are one program, `sushihub_gui_tests`, with a precompiled header and unity
+batches. `gui/tests/CMakeLists.txt` registers it three times, once per test size, so a build runs
+no test discovery.
 
-- **Single copy of build policy (`gui/`, phase 11).** Raise `gui/CMakeLists.txt` to CMake 3.29,
-  call `include(SushiBuild)` (`sushi_toolchain_bootstrap()`, `sushi_build_policy()`,
-  `sushi_pin_abi()`, `sushi_sanitizers()`), and drive `gui/` builds through `sushicore`'s
-  `CMakeDriver` + `build_admission` launcher. Consolidate the 5 separate GUI test executables in
-  `gui/tests/CMakeLists.txt` into one `sushihub_gui_tests` binary registered via `SushiTestSizes`
-  instead of 15 `gtest_discover_tests()` post-build invocations.
-- **Workspace-level cache provisioning and doctor checks (`cli/`, phase 12).** Add `ccache` as a
-  managed tool in `sushicore.provision` / `hub setup` and add two read-only checks to `hub doctor`:
-  1. Report whether `ccache` is installed and active (warning when missing, with the install remedy).
-  2. Scan configured workspace checkouts' `CMakeCache.txt` entries for `build_gate.py` launcher paths
-     that diverge from the active `sushicore` installation and report which trees need a clean
-     reconfigure.
+No CI job builds `gui/`: `hub gui build` and `hub gui test` on a developer's machine are its only
+check.
+
+## The workspace's gaps (phase 12)
+
+1. **No repository compiles through a cache.** Every repository CLI asks
+   `sushicore.build_admission.compiler_cache()`, which uses `ccache` when it is on `PATH` or set in
+   `ccache_exe`. No setup installs it. Without it a branch switch, a second configuration or a
+   `pkg-*` consumer build compiles every unit again.
+2. **A tree can keep the launcher of another `sushicore`.** A tree configured while the CLI ran
+   from another installation holds the path of that installation's `build_gate.py` in its
+   `CMakeCache.txt`, and nothing names it.
+
+The design:
+
+- `ccache` becomes a managed tool of `sushicore.provision`, so `hub setup` and every module's
+  `setup` install it.
+- `hub doctor` reports whether `ccache` is installed, with the check every module's `doctor`
+  already runs (`ccache_check` in `sushicore.provision.checks`).
+- `hub doctor` reads the `CMakeCache.txt` files of the present checkouts, names each tree whose
+  launcher differs from the active `sushicore` installation and says that it needs a clean
+  configure.
+
+SushiCore's `BUILD_THROUGHPUT` phase 5 holds the part of this work that lies in `sushicore`.

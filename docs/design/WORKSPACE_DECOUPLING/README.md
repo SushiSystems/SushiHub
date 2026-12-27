@@ -1,6 +1,6 @@
 # Decoupling the hub from the SushiStack checkout
 
-**Status:** Open — phases 1 to 8 built, phases 9 and 10 planned
+**Status:** Open — phases 5, 6, 10 to be verified
 **About:** Decoupling the hub from the SushiStack checkout.
 **Modules:** none
 
@@ -51,17 +51,17 @@ The fragment reader refuses a shape it cannot read, such as an array of `[[depen
 - SushiStack is the install path plus a thin bench. The user-facing promise stays.
 - The module catalog is closed to outsiders and the door is left open: a module describes
   itself, and the catalog is the fallback rather than the only source.
-- `sushitrack` is in the catalog, with `st` as its alias, and still installs on its own with
-  `pipx install cli/`; the catalog only makes joining a workspace optional. `sushidsp` stays
-  outside. Each provisions itself from its own source of truth and attaches to a workspace when
-  one is there. `sd setup` reads its dependency fragment and hands off to `hub install` inside a
-  workspace; `st setup` will create its conda environment from `environment.yml`, and is deferred
-  until that repository's CLI can be tested. `sushi-module.toml` is what makes a checkout
-  recognisable, so the door stays open without reopening the catalog.
-- `sushidsp` stays outside because its real-time path stays on the CPU: the circuit solve is
-  sample-serial, so there is no parallelism along the axis a GPU wants, and a nonlinearity inside
-  a feedback loop would not survive floating point that differs between machines. An offline path
-  (rendering, parameter fitting, batches) is where `sushiruntime` could pay, and is a separate
+- Every Sushi module is in the catalog, `sushitrack` (`st`) and `sushidsp` (`sd`) included, and each
+  still installs on its own with `pipx install cli/`; the catalog only makes joining a workspace
+  optional. `sd setup` and `st setup` are the `setup` every module CLI takes from
+  `sushicore.provision`: each reads its own dependency fragment and installs into the shared tool
+  home, with or without a workspace. `st setup --inference` also fetches SushiAI and installs
+  OpenCV. `sushi-module.toml` is what makes a checkout recognisable, so a module outside the
+  catalog can be linked too.
+- `sushidsp` does not use `sushiruntime`, because its real-time path stays on the CPU: the circuit
+  solve is sample-serial, so there is no parallelism along the axis a GPU wants, and a nonlinearity
+  inside a feedback loop would not survive floating point that differs between machines. An offline
+  path (rendering, parameter fitting, batches) is where `sushiruntime` could pay, and is a separate
   design if it is ever wanted.
 - `hub` is a tool and a workspace is data. A single checkout is a workspace; so is a directory
   holding six.
@@ -80,24 +80,22 @@ None.
 
 ### ModuleCatalog
 
-`MODULES` becomes a `ModuleCatalog` reading a `catalog.toml` that ships inside the `sushihub`
-distribution. An entry holds the name, the clone URL, the directory, the alias and a
+`ModuleCatalog` (`cli/sushihub/services/catalog.py`) reads the `catalog.toml` that ships inside the
+`sushihub` distribution. An entry holds the name, the clone URL, the directory, the alias and a
 `distribution` field whose value is `source` or `binary`.
 
-`BINARY_MODULE = "sushiengine"` at `services/modules.py:69` disappears into that field, so the
-choice at `services/modules.py:426` between a reachable source and a licensed download reads the
-entry rather than a module name.
+The choice in `services/modules.py` between a reachable source and a licensed download reads that
+field rather than a module name.
 
-The readers are `services/modules.py`, `services/status_report.py:125` and `setup/steps.py:379`.
-All three take the catalog through the one interface, which is what makes a remote catalog later
-a change of source and nothing else.
+The readers are `services/modules.py`, `services/status_report.py` and `setup/steps.py`. All three
+take the catalog through the one interface, which is what makes a remote catalog later a change of
+source and nothing else.
 
 ### The module manifest
 
-A module root gains `sushi-module.toml`: the name, the alias, the CLI program name and the path
+A module root carries `sushi-module.toml`: the name, the alias, the CLI program name and the path
 to its dependency fragment. When a checkout carries one, `hub` reads it; when it does not, `hub`
-falls back to the catalog entry. The modules adopt the file at their own pace, and
-`hub add <git-url>` stays out until it is wanted.
+falls back to the catalog entry. `hub add <git-url>` stays out until it is wanted.
 
 ### The workspace directory
 
@@ -164,8 +162,8 @@ over the binary and the source build is never displaced.
 **The PyPI names.** A name is unreserved until its first upload, so a new distribution uploads a
 placeholder before anything else.
 
-**The engine's licence path.** The source-or-binary decision at `services/modules.py:426` is
-pinned by `tests/test_add_binary.py`, so a rewrite of it has something to answer to.
+**The engine's licence path.** The source-or-binary decision in `services/modules.py` is pinned by
+`cli/tests/test_add_binary.py`, so a rewrite of it has something to answer to.
 
 ## Phases
 
@@ -175,15 +173,15 @@ disjoint from it.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | Tests for the five uncovered seams: `workspace_root` and `config_dir` resolution, the `MODULES` catalog and its aliases, `hub init`'s marker and `.gitignore` lines, `hub link`'s write to `modules.local.toml`, and the `sushicore` injection in `_install_module_cli` | built |
-| 2 | `sushicore` in its own repository and on PyPI; all seven consumer CLIs depend on the published package; the path injection deleted. Waits on 1 | built |
-| 3 | `ModuleCatalog` and `catalog.toml` inside the package; `BINARY_MODULE` becomes the `distribution` field; `sushidsp` and `sushitrack` leave the catalog. Waits on 2 | built |
-| 4 | `.sushistack` as a directory holding `workspace.toml`; `defaults.toml` and `manifests/` inside the package; every `hub` command upgrades an old marker. Waits on 3 | built |
+| 1 | Tests for the five uncovered seams: `workspace_root` and `config_dir` resolution, the `MODULES` catalog and its aliases, `hub init`'s marker and `.gitignore` lines, `hub link`'s write to `modules.local.toml`, and the `sushicore` injection in `_install_module_cli` | verified |
+| 2 | `sushicore` in its own repository and on PyPI; all seven consumer CLIs depend on the published package; the path injection deleted. Waits on 1 | verified |
+| 3 | `ModuleCatalog` and `catalog.toml` inside the package; `BINARY_MODULE` becomes the `distribution` field. Waits on 2 | verified |
+| 4 | `.sushistack` as a directory holding `workspace.toml`; `defaults.toml` and `manifests/` inside the package; every `hub` command upgrades an old marker. Waits on 3 | verified |
 | 5 | `sushihub` on PyPI; the installers bootstrap Python, git and pipx and run `hub init`; `hub sync` upgrades `hub` the way it was installed. Waits on 4 | built |
 | 6 | `sushicore` out of the status table, the fixtures re-recorded from a live `hub`, Linux no longer pointed at a vcpkg tree it never uses. Waits on 5 | built |
-| 7 | `sushi-module.toml`, its reader, and the file in each of the four modules; `hub status` lists what the workspace knows and `hub link` accepts a checkout that names itself. Waits on 3 | built |
-| 8 | `sd setup` provisions sushidsp from its own fragment and hands off to `hub install` inside a workspace; the fragment reader lives in `sushicore`. Waits on 3 | built |
-| 9 | `st setup`, designed and deferred: sushitrack's CLI carries no test suite | planned |
+| 7 | `sushi-module.toml`, its reader, and the file in each of the four modules; `hub status` lists what the workspace knows and `hub link` accepts a checkout that names itself. Waits on 3 | verified |
+| 8 | `sd setup` provisions sushidsp from its own fragment; the fragment reader lives in `sushicore`. Waits on 3 | verified |
+| 9 | `st setup` provisions sushitrack from its own fragment. Waits on 8 | verified |
 | 10 | The desktop application distributed: a separate `sushihub-gui` distribution with platform wheels, `pipx install "sushihub[gui]"`, one tag with `sushihub`; `hub gui run` prefers the workspace's build tree and falls back to the installed one. Exit: `hub gui run` opens the application on a machine with no checkout. Waits on 6 | planned |
 
 ### Work

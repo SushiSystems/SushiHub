@@ -1,6 +1,6 @@
 # The hub: `hub` in the terminal and on the desktop
 
-**Status:** Open — phases 1-12 to be verified
+**Status:** Open — phases 5, 6, 8, 9, 11, 12 to be verified
 **About:** The hub: hub in the terminal and on the desktop.
 **Modules:** none
 
@@ -73,14 +73,13 @@ path; everyone clones. The desktop application makes the same decision and label
 "Clone" or "Install" accordingly.
 
 **Dependencies follow the present modules.** `hub install` merges the base fragment with each
-present module's `cli/sushistack.deps.toml` (`cli/sushistack/setup/dependency_source.py`). A binary
+present module's `cli/sushistack.deps.toml` (`cli/sushihub/setup/dependency_source.py`). A binary
 sushiengine ships no fragment, so a licensed user never downloads a SYCL toolchain, vcpkg or LLVM.
-Today this rule is broken in one place: `build_pipeline` in `cli/sushistack/setup/factory.py`
-turns every toolchain on unconditionally, and both install scripts run `hub install` before any
-module is added. Phase 3 repairs it. If a user clones an open-source module beside a binary
-engine, the toolchains that module declares will download, several gigabytes of them; that is the
-right behaviour, because there is now something to build, and the desktop application says so
-beside the "Clone" button.
+`build_pipeline` in `cli/sushihub/setup/factory.py` derives the toolchains from those fragments,
+so the `hub install` both install scripts run before a module is added installs the base tools
+alone. If a user clones an open-source module beside a binary engine, the toolchains that module
+declares will download, several gigabytes of them; that is the right behaviour, because there is
+now something to build, and the desktop application says so beside the "Clone" button.
 
 **`se` reads the install it lives in.** A source root has `CMakeLists.txt`; a binary root has a
 marker file the release carries. `ModuleProfile` (`sushicore/sushicore/profile.py`) learns the
@@ -149,9 +148,14 @@ hands it.
 A project is the engine's concept, so the engine owns the list of them and its start screen shows
 it. `hub` keeps no registry; it launches the editor and nothing more.
 
-Every one of these needs a Sushi ID endpoint that does not exist yet (see "What other repositories must build"). Phase 4 builds the
-`hub` side against a fake server that speaks the agreed shapes, so the two repositories can move in
-parallel.
+Every one of these needs a Sushi ID endpoint (see "What other repositories must build"). The tests
+run the `hub` side against a fake server that speaks the agreed shapes
+(`contract/sushi-account.md`), so the two repositories can move in parallel.
+
+The two sides of the licence file do not meet yet. `hub` writes the token of Sushi Account, a JWT,
+to `sushi-licence.jwt` at the root of the install. The engine reads `licence.json` in its `local/`
+folder, a JSON file with a signature of its own that nobody issues. Phase 8 waits on the owner's
+choice between the two.
 
 ### The JSON contract
 
@@ -199,8 +203,7 @@ user sees first. An engineer may never open it.
 
 ### What other repositories must build
 
-**sushiweb.** Four endpoints, each deferred in its own documents as "device authorization grant
-for desktop products" and to be designed there: the device authorization grant itself; a licence
+**sushiweb.** Four endpoints, designed there: the device authorization grant itself; a licence
 query answering whether an account holds a live licence for a product, which `can()` already
 computes internally; a signed, expiring download URL for a product release and platform; a runtime
 check the engine calls with its licence file. Sushi ID's identity, licence, seat and subscription
@@ -244,18 +247,18 @@ same thing run in parallel.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | Documentation skeleton; this document. Waits on nothing. | built |
-| 2 | `cli/` → `sushihub/cli/`; the contract schema; `JsonRenderer`; `hub --describe`; `--json` on every existing command. Waits on 1. | built |
-| 3 | Dependencies follow the modules (see "Two people, one download"); `hub doctor` reports by owner in dependency order; install scripts stop provisioning before a module exists. Waits on 1. | built |
-| 4 | The `binary` form; the marker in `ModuleProfile`; `hub login`, `hub logout`, `hub whoami` against a fake Sushi ID. Waits on 2. | built |
+| 1 | Documentation skeleton; this document. Waits on nothing. | verified |
+| 2 | `cli/` → `sushihub/cli/`; the contract schema; `JsonRenderer`; `hub --describe`; `--json` on every existing command. Waits on 1. | verified |
+| 3 | Dependencies follow the modules (see "Two people, one download"); `hub doctor` reports by owner in dependency order; install scripts stop provisioning before a module exists. Waits on 1. | verified |
+| 4 | The `binary` form; the marker in `ModuleProfile`; `hub login`, `hub logout`, `hub whoami` against a fake Sushi ID. Waits on 2. | verified |
 | 5 | Sushi ID endpoints, in sushiweb. Waits on none here. | built |
 | 6 | `sushihub/gui`: skeleton, bridge, five screens, generated forms. Waits on 2; 4 alongside. | built |
-| 7 | `hub add sushiengine` source-or-binary; download, verify, unpack; licence file. Waits on 4, 5. | built |
-| 8 | sushiengine: binary command set; `se editor --project`; runtime licence client. Waits on 7. | planned |
+| 7 | `hub add sushiengine` source-or-binary; download, verify, unpack; licence file. Waits on 4, 5. | verified |
+| 8 | sushiengine: binary command set; `se editor --project`; runtime licence client. All three exist there (its DISTRIBUTION_AND_PLATFORMS phases 15 and 17). Missing: one licence file both sides use. Waits on 7. | building |
 | 9 | Install scripts fetch the desktop application; both journeys walked end to end. Waits on 6, 8. | planned |
-| 10 | Data packages: `[data.*]` tables, store, verified download and placement, `--no-data`, doctor rows ([DATA_PACKAGES.md](DATA_PACKAGES.md)) | built |
-| 11 | Adopt include(SushiBuild) on CMake 3.29 and build_gate admission in gui/ ([GUI_BUILD_THROUGHPUT.md](GUI_BUILD_THROUGHPUT.md)) | building |
-| 12 | Provision and verify ccache in hub setup and hub doctor, and flag stale site-packages sushicore launchers | building |
+| 10 | Data packages: `[data.*]` tables, store, verified download and placement, `--no-data`, doctor rows ([DATA_PACKAGES.md](DATA_PACKAGES.md)) | verified |
+| 11 | Adopt include(SushiBuild) on CMake 3.29 and build_gate admission in gui/ ([GUI_BUILD_THROUGHPUT.md](GUI_BUILD_THROUGHPUT.md)) | built |
+| 12 | Provision and verify ccache in hub setup and hub doctor, and flag stale site-packages sushicore launchers. Every module's `doctor` warns when ccache is absent. Missing: `hub setup` installs none, `hub doctor` does not ask for it, and no check names a tree whose launcher is another installation's | building |
 
 Phases 2 and 3 touch disjoint files: phase 2 moves `cli/` and adds to `sushicore/sushicore/renderer.py` and
 `cli.py`; phase 3 edits `setup/factory.py`, `setup/steps.py` and the two install scripts. They land in
