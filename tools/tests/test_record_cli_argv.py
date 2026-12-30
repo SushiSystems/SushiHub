@@ -8,18 +8,15 @@ import contextlib
 import importlib.util
 import shutil
 import subprocess
+import tempfile
+import unittest
 from pathlib import Path
-
-import pytest
 
 _SPEC = importlib.util.spec_from_file_location(
     "record_cli_argv",
     Path(__file__).resolve().parent.parent / "record_cli_argv.py")
 _REC = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(_REC)
-
-pytestmark = pytest.mark.small
-
 
 @contextlib.contextmanager
 def _installed_stubs():
@@ -54,47 +51,55 @@ def _installed_stubs():
         Path.write_bytes = real_write_bytes
 
 
-def test_a_list_command_is_recorded_and_not_run():
-    with _installed_stubs() as records:
-        result = subprocess.run(["definitely-not-a-real-binary", "--flag"], cwd=".")
-        assert result.returncode == 0
-        assert records == [
-            {"kind": "run", "argv": ["definitely-not-a-real-binary", "--flag"],
-             "cwd": "."}]
+class RecordCliArgvTest(unittest.TestCase):
+    K_TEST_SIZE = "small"
 
+    def _scratch(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        return Path(directory.name)
 
-def test_rmtree_is_recorded_and_deletes_nothing(tmp_path):
-    victim = tmp_path / "build"
-    victim.mkdir()
-    with _installed_stubs() as records:
-        shutil.rmtree(victim)
-        assert victim.is_dir(), "the stub must not delete anything"
-        assert records[0]["kind"] == "rmtree"
+    def test_a_list_command_is_recorded_and_not_run(self):
+        with _installed_stubs() as records:
+            result = subprocess.run(["definitely-not-a-real-binary", "--flag"], cwd=".")
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(records, [
+                {"kind": "run", "argv": ["definitely-not-a-real-binary", "--flag"],
+                 "cwd": "."}])
 
+    def test_rmtree_is_recorded_and_deletes_nothing(self):
+        tmp_path = self._scratch()
+        victim = tmp_path / "build"
+        victim.mkdir()
+        with _installed_stubs() as records:
+            shutil.rmtree(victim)
+            self.assertTrue(victim.is_dir(), "the stub must not delete anything")
+            self.assertEqual(records[0]["kind"], "rmtree")
 
-def test_copy2_is_recorded_and_copies_nothing(tmp_path):
-    # Stands in for the shutil.copy2 DLL deploy of sushiblas and sushiai; see tools/README.md.
-    src = tmp_path / "source.dll"
-    src.write_bytes(b"binary-payload")
-    dst = tmp_path / "dest.dll"
-    with _installed_stubs() as records:
-        shutil.copy2(src, dst)
-        assert not dst.exists(), "the stub must not copy anything"
-        assert records[0]["kind"] == "copy"
+    def test_copy2_is_recorded_and_copies_nothing(self):
+        tmp_path = self._scratch()
+        # Stands in for the shutil.copy2 DLL deploy of sushiblas and sushiai; see tools/README.md.
+        src = tmp_path / "source.dll"
+        src.write_bytes(b"binary-payload")
+        dst = tmp_path / "dest.dll"
+        with _installed_stubs() as records:
+            shutil.copy2(src, dst)
+            self.assertFalse(dst.exists(), "the stub must not copy anything")
+            self.assertEqual(records[0]["kind"], "copy")
 
+    def test_write_text_is_recorded_and_writes_nothing(self):
+        tmp_path = self._scratch()
+        # Stands in for SushiRuntime's Path.write_text configure stamp; see tools/README.md.
+        target = tmp_path / "stamp.txt"
+        with _installed_stubs() as records:
+            target.write_text("hello")
+            self.assertFalse(target.exists(), "the stub must not write anything")
+            self.assertEqual(records[0]["kind"], "write")
 
-def test_write_text_is_recorded_and_writes_nothing(tmp_path):
-    # Stands in for SushiRuntime's Path.write_text configure stamp; see tools/README.md.
-    target = tmp_path / "stamp.txt"
-    with _installed_stubs() as records:
-        target.write_text("hello")
-        assert not target.exists(), "the stub must not write anything"
-        assert records[0]["kind"] == "write"
-
-
-def test_write_bytes_is_recorded_and_writes_nothing(tmp_path):
-    target = tmp_path / "stamp.bin"
-    with _installed_stubs() as records:
-        target.write_bytes(b"hello")
-        assert not target.exists(), "the stub must not write anything"
-        assert records[0]["kind"] == "write"
+    def test_write_bytes_is_recorded_and_writes_nothing(self):
+        tmp_path = self._scratch()
+        target = tmp_path / "stamp.bin"
+        with _installed_stubs() as records:
+            target.write_bytes(b"hello")
+            self.assertFalse(target.exists(), "the stub must not write anything")
+            self.assertEqual(records[0]["kind"], "write")
