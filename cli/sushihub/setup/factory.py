@@ -118,8 +118,8 @@ def build_pipeline(
 
     ``only`` selects a single step ('detect'|'install'|'configure') or all three
     in that order ('provision'), followed by the data step. By default one toolchain per
-    capability the present modules require is provisioned, and none when the machine
-    already holds one. ``selection``, as gathered by ``hub install --customize``, is
+    capability the present modules require is provisioned, the one the settings choose, and
+    none when the machine already holds it. ``selection``, as gathered by ``hub install --customize``, is
     installed in its place. ``data`` is false for
     ``hub install --no-data``: the data step is left out and the inventory lists no data package.
     ``source``/``managers``/``data_source``/``downloader`` can be injected for tests.

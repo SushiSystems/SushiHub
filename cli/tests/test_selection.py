@@ -57,8 +57,9 @@ def test_a_bare_install_selects_one_sycl_toolchain(fake_cfg, bare_machine):
 
 
 @pytest.mark.small
-def test_a_present_toolchain_selects_no_download(fake_cfg, monkeypatch):
+def test_a_present_chosen_toolchain_selects_no_download(fake_cfg, monkeypatch):
     _machine_holds(monkeypatch, "oneapi")
+    fake_cfg.toolchain = "oneapi"
     sel = derived_selection(_runtime(), fake_cfg)
     assert not sel.toolchains
 

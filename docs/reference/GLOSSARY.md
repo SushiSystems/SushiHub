@@ -21,7 +21,7 @@ Words this repository's documents use in a specific sense.
 | Dependency fragment | A `*.deps.toml` file naming packages per platform. Each module ships `cli/sushistack.deps.toml`; this package ships `cli/sushihub/manifests/gui.deps.toml` for the desktop application |
 | Base fragment | The fragment every workspace gets: cmake, ninja, gtest, opencl and pkgconf. It ships in `sushicore.provision.manifests` |
 | Toolchain | A compiler bundle `hub install` downloads into `dependencies/` where a package manager is not used: intel/llvm, AdaptiveCpp, oneAPI. Each carries a stamp naming the release it came from. A workspace may also build with an installed SushiSYCL package |
-| Selection rule | sushicore's rule for which toolchain installs: none when the machine already holds one that provides the capability a module requires, otherwise the first the fragment declares |
+| Selection rule | sushicore's rule for which toolchain installs: for a capability a module requires, the toolchain the settings choose unless the machine already holds it; with no choice among its providers, none when the machine holds one, otherwise the first the fragment declares |
 | Sushi Account | The identity service at `account.sushisystems.io`, built in the sushiweb repository. It issues the access tokens, the licence tokens and the signed release URLs `hub` asks for |
 | Licence | Two things. The licence of this source is the Apache License 2.0, in `LICENSE`. The licence `hub license` lists is the product licence Sushi Account issues for sushiengine |
 | JSON contract | The shape of what `hub` prints under `--json`, one event per line, and of what `hub --describe` prints. Three schemas under `contract/` fix it for both sides |
