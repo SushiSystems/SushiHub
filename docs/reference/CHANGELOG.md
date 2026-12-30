@@ -3,7 +3,7 @@
 ## Unreleased
 
 - 2026-12-30 — setup: Changed what a bare `hub install` installs with `sushicore` 0.32.3: the toolchain the settings choose, also on a machine that holds another (`setup/factory.py`).
-- 2026-12-30 — deps: Raised `sushicore` to 0.32.3, whose `setup` installs intel/llvm v7.2.1 instead of a nightly (`cli/pyproject.toml`).
+- 2026-12-31 — deps: Raised `sushicore` to 0.32.4, whose `setup` installs intel/llvm v7.2.1 instead of a nightly (`cli/pyproject.toml`).
 - 2026-12-28 — deps: Raised `sushicore` to 0.31.1, the version every Sushi repository takes (`cli/pyproject.toml`).
 - 2026-12-27 — cli: Fixed `hub update`, which left the licence file to expire when the installed release was already the latest (`cli/sushihub/services/binary.py`).
 - 2026-12-27 — deps: Raised `sushicore` to 0.31.0, which reads both versions of a benchmark's results and leaves slowed rows out of a report (`cli/pyproject.toml`).
