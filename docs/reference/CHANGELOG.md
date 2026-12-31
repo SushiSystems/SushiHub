@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-31 — deps: Raised `sushicore` to 0.33.0, whose check reads `AGENTS.md` and looks for secrets (`cli/pyproject.toml`).
 - 2026-12-31 — hub: Fixed `hub bump` and `hub pin` for `sushicore`, which left the version CI installs behind, so each module failed its check (`cli/sushihub/services/core_pin.py`).
 - 2026-12-31 — hub: Fixed `hub bump`, which ran a check no repository has and so moved each module unchecked (`cli/sushihub/services/bump.py`).
 - 2026-12-30 — setup: Changed what a bare `hub install` installs with `sushicore` 0.32.3: the toolchain the settings choose, also on a machine that holds another (`setup/factory.py`).
