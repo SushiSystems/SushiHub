@@ -29,10 +29,6 @@ pip install -e "cli[test]"
 python -m pytest cli
 ```
 
-## Status
-
-The CLI installs dependencies and manages checkouts; `hub backlog next` lists the planned work.
-
 ## Documentation
 
 The manual starts at [`docs/README.md`](docs/README.md); install steps are in
