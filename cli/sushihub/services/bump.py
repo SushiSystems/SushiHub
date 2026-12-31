@@ -226,10 +226,10 @@ def _ordered(root: Path, targets: list[_Target]) -> list[_Target]:
 def _move(target: _Target, library: str, tag: str, commit: str) -> None:
     """Write the new pin into *target*'s pin file, when it has one.
 
-    For sushicore the tools minimum of the checkout moves with the requirement.
+    For sushicore every file of the checkout that names its version moves with the requirement.
     """
     if library == core_pin.K_LIBRARY:
-        core_pin.move_minimum(target.checkout, _core_version(tag))
+        core_pin.move_named_versions(target.checkout, _core_version(tag))
     if target.pin_file is None:
         return
     text = target.pin_file.read_bytes().decode("utf-8")

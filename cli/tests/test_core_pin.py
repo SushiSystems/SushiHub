@@ -57,15 +57,26 @@ def test_a_range_requirement_is_read_with_its_lower_bound():
 
 
 @pytest.mark.medium
-def test_move_minimum_sets_the_settings_value_and_keeps_the_rest(tmp_path):
+def test_move_named_versions_sets_the_settings_value_and_keeps_the_rest(tmp_path):
     """K_TOOLING_MINIMUM_VERSION follows the bound; a repository without it is left alone."""
     (tmp_path / "tools").mkdir()
     settings = tmp_path / "tools" / "settings.py"
     settings.write_text("K_A = 1\nK_TOOLING_MINIMUM_VERSION = '0.10.2'\nK_B = 2\n", encoding="utf-8")
-    core_pin.move_minimum(tmp_path, "0.19.2")
+    core_pin.move_named_versions(tmp_path, "0.19.2")
     assert settings.read_text(encoding="utf-8") == (
         "K_A = 1\nK_TOOLING_MINIMUM_VERSION = '0.19.2'\nK_B = 2\n")
-    core_pin.move_minimum(tmp_path / "elsewhere", "0.19.2")
+    core_pin.move_named_versions(tmp_path / "elsewhere", "0.19.2")
+
+
+@pytest.mark.medium
+def test_move_named_versions_sets_the_release_ci_installs(tmp_path):
+    """The constraint of CI follows the bound, and the other lines of its file stay."""
+    constraints = tmp_path / ".github" / "constraints.txt"
+    constraints.parent.mkdir()
+    constraints.write_bytes(b"# sushicore==0.1.0 is old\r\nsushicore==0.10.2\r\npytest==8.0.0\r\n")
+    core_pin.move_named_versions(tmp_path, "0.19.2")
+    assert constraints.read_bytes() == (
+        b"# sushicore==0.1.0 is old\r\nsushicore==0.19.2\r\npytest==8.0.0\r\n")
 
 
 @pytest.mark.small

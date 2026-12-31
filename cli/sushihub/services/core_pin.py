@@ -33,11 +33,14 @@ K_EXTRAS = re.compile(r'"sushicore(\[[^\]"]*\])')
 #: Where a module keeps the requirements of its CLI.
 K_PYPROJECT = Path("cli") / "pyproject.toml"
 
-#: Where a repository names the lowest sushicore its tools need; it equals the requirement's bound.
-K_SETTINGS = Path("tools") / "settings.py"
-
-#: The `K_TOOLING_MINIMUM_VERSION` line: group 1 the name and `=`, group 2 the quote.
-K_MINIMUM = re.compile(r"^(K_TOOLING_MINIMUM_VERSION\s*=\s*)(['\"])[^'\"]*\2", re.MULTILINE)
+#: The files of a repository that name the requirement's bound again, each with the pattern of the
+#: version in it: group 1 is what stands before the version.
+K_NAMED_VERSIONS = (
+    (Path("tools") / "settings.py",
+     re.compile(r"^(K_TOOLING_MINIMUM_VERSION\s*=\s*(['\"]))[^'\"]*(?=\2)", re.MULTILINE)),
+    (Path(".github") / "constraints.txt",
+     re.compile(r"^(\s*sushicore\s*==\s*)[0-9][0-9A-Za-z._-]*", re.MULTILINE)),
+)
 
 
 def moved_requirement(version: str, extras: str = "") -> str:
@@ -69,19 +72,20 @@ def rewrite_requirement(text: str, version: str) -> str:
     return K_REQUIREMENT.sub(lambda found: moved_match(found, version), text)
 
 
-def move_minimum(checkout: Path, version: str) -> None:
-    """Set `K_TOOLING_MINIMUM_VERSION` in *checkout*'s `tools/settings.py` to *version*, when it sets one."""
-    settings = checkout / K_SETTINGS
-    if not settings.is_file():
-        return
-    text = settings.read_bytes().decode("utf-8")
-    moved = K_MINIMUM.sub(lambda found: f"{found.group(1)}{found.group(2)}{version}{found.group(2)}", text)
-    if moved != text:
-        settings.write_bytes(moved.encode("utf-8"))
+def move_named_versions(checkout: Path, version: str) -> None:
+    """Set the version to *version* in each file of :data:`K_NAMED_VERSIONS` that *checkout* has."""
+    for name, pattern in K_NAMED_VERSIONS:
+        path = checkout / name
+        if not path.is_file():
+            continue
+        text = path.read_bytes().decode("utf-8")
+        moved = pattern.sub(lambda found: f"{found.group(1)}{version}", text)
+        if moved != text:
+            path.write_bytes(moved.encode("utf-8"))
 
 
 def move_core_pin(root: Path, version: str, dry_run: bool) -> list[tuple[str, str]]:
-    """Move the `sushicore` lower bound, and the tools minimum that names it, to *version* in the CLI of every module at *root* and the hub.
+    """Move the `sushicore` lower bound, and every file that names it, to *version* in the CLI of every module at *root* and the hub.
 
     Returns:
         Each project whose requirement changed and the requirement it moved from.
@@ -98,7 +102,7 @@ def move_core_pin(root: Path, version: str, dry_run: bool) -> list[tuple[str, st
             continue
         if not dry_run:
             pyproject.write_bytes(rewrite_requirement(text, version).encode("utf-8"))
-            move_minimum(checkout, version)
+            move_named_versions(checkout, version)
         moved.append((name, found.group(0).strip('"')))
     return moved
 
