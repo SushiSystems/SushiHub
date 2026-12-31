@@ -33,7 +33,7 @@ class FakeRunner:
     def run(self, args: list[str], cwd: Path) -> tuple[int, str]:
         """Record the call; fail the check of the module named *failing*."""
         self.calls.append((args, cwd))
-        if cwd.name == self._failing and "check_all" in " ".join(args):
+        if cwd.name == self._failing and args[1:] == ["-m", "sushicore.tools", "check", "."]:
             return 1, "ok line\nFAIL: changelog entry missing\n"
         return 0, ""
 
@@ -49,7 +49,7 @@ def _module(root: Path, name: str, depends_on: list[str], check: bool = True) ->
         f'[sushisystems.sushilog]\nversion = "v0.1.0"\ncommit = "{K_OLD}"\n', encoding="utf-8")
     if check:
         (checkout / "tools").mkdir()
-        (checkout / "tools" / "check_all.py").write_text("", encoding="utf-8")
+        (checkout / "tools" / "settings.py").write_text("", encoding="utf-8")
     return checkout
 
 
@@ -99,6 +99,18 @@ def test_bump_reports_a_failing_check(three_tiers):
     failed = [r for r in results if r.check_passed is False]
     assert [(r.module, r.detail) for r in failed] == [
         ("sushiblas", "FAIL: changelog entry missing")]
+
+
+@pytest.mark.medium
+def test_bump_says_which_module_nothing_checked(tmp_path, monkeypatch):
+    """A module without the settings of the checkers is moved and not called passed."""
+    root = workspace_at(tmp_path, monkeypatch)
+    _module(root, "sushiruntime", [], check=False)
+    runner = FakeRunner()
+    (result,) = bump.bump(root, "sushilog", "v0.2.0", False, _git(), runner)
+    assert result.check_passed is None
+    assert "nothing checked it" in result.detail
+    assert runner.calls == []
 
 
 @pytest.mark.medium

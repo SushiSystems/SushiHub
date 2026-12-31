@@ -29,8 +29,10 @@ from .ports import GitClient
 #: The line of a `tools/settings.py` that names sushicore as the tooling package.
 K_TOOLING_SUSHICORE = re.compile(r'^K_TOOLING_PACKAGE\s*=\s*["\']sushicore["\']', re.MULTILINE)
 
-#: Where a module keeps the checks run before work is reported finished.
-K_CHECK_ALL = Path("tools") / "check_all.py"
+#: The settings of the shared checkers; a repository without them has nothing to run.
+K_SETTINGS = Path("tools") / "settings.py"
+#: The check every repository runs before work is reported finished, after the interpreter.
+K_CHECK = ("-m", "sushicore.tools", "check", ".")
 
 #: Seconds one check may run before it counts as failed.
 K_RUN_TIMEOUT = 600
@@ -88,7 +90,7 @@ def bump(root: Path, library: str, tag: str, dry_run: bool, git: GitClient,
          only: frozenset[str] = frozenset()) -> list[BumpResult]:
     """Move *library* to *tag* in every module of the workspace at *root* that takes it.
 
-    Modules move lowest tier first; each is checked with its `tools/check_all.py` after.
+    Modules move lowest tier first; each is checked with `python -m sushicore.tools check .` after.
     A dry run changes no file and runs nothing. A module named in *skip*, or missing from a
     non-empty *only*, is left untouched and reported as skipped.
 
@@ -187,7 +189,7 @@ def _is_tools_only(child: Path, known: set[Path], modules: dict[str, Path]) -> b
 
 def _takes_core_tools(checkout: Path) -> bool:
     """Return whether *checkout*'s `tools/settings.py` names sushicore as its tooling package."""
-    settings = checkout / "tools" / "settings.py"
+    settings = checkout / K_SETTINGS
     return settings.is_file() and \
         K_TOOLING_SUSHICORE.search(settings.read_text(encoding="utf-8")) is not None
 
@@ -239,10 +241,11 @@ def _move(target: _Target, library: str, tag: str, commit: str) -> None:
 
 
 def _check(target: _Target, runner: CommandRunner) -> BumpResult:
-    """Run the module's checks after its move."""
-    if not (target.checkout / K_CHECK_ALL).is_file():
-        return BumpResult(target.module, target.old_pin, target.new_pin, None, "no check_all")
-    code, output = runner.run([sys.executable, str(K_CHECK_ALL), "."], target.checkout)
+    """Run the module's checks after its move; one without settings is named as not checked."""
+    if not (target.checkout / K_SETTINGS).is_file():
+        return BumpResult(target.module, target.old_pin, target.new_pin, None,
+                          f"has no {K_SETTINGS.as_posix()}, so nothing checked it")
+    code, output = runner.run([sys.executable, *K_CHECK], target.checkout)
     detail = "" if code == 0 else _first_line(output)
     return BumpResult(target.module, target.old_pin, target.new_pin, code == 0, detail)
 

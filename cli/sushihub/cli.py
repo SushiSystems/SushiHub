@@ -515,8 +515,8 @@ def bump(
 ):
     """Move one Sushi library to a tag in every module that takes it, lowest tier first.
 
-    Each module's tools/check_all.py runs after its move; nothing is committed. Exits 1 when a
-    check fails.
+    `python -m sushicore.tools check .` runs in each module after its move; nothing is committed.
+    Exits 1 when a check fails.
     """
     try:
         results = bump_svc.bump(workspace_root(), library, tag, dry_run, git=_git(),

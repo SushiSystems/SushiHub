@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-31 — hub: Fixed `hub bump`, which ran a check no repository has and so moved each module unchecked (`cli/sushihub/services/bump.py`).
 - 2026-12-30 — setup: Changed what a bare `hub install` installs with `sushicore` 0.32.3: the toolchain the settings choose, also on a machine that holds another (`setup/factory.py`).
 - 2026-12-31 — deps: Raised `sushicore` to 0.32.4, whose `setup` installs intel/llvm v7.2.1 instead of a nightly (`cli/pyproject.toml`).
 - 2026-12-28 — deps: Raised `sushicore` to 0.31.1, the version every Sushi repository takes (`cli/pyproject.toml`).
