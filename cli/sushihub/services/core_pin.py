@@ -33,8 +33,7 @@ K_EXTRAS = re.compile(r'"sushicore(\[[^\]"]*\])')
 #: Where a module keeps the requirements of its CLI.
 K_PYPROJECT = Path("cli") / "pyproject.toml"
 
-#: The files of a repository that name the requirement's bound again, each with the pattern of the
-#: version in it: group 1 is what stands before the version.
+#: The files that name the bound again, each with a pattern whose group 1 stands before the version.
 K_NAMED_VERSIONS = (
     (Path("tools") / "settings.py",
      re.compile(r"^(K_TOOLING_MINIMUM_VERSION\s*=\s*(['\"]))[^'\"]*(?=\2)", re.MULTILINE)),
