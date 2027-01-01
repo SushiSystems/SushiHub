@@ -36,8 +36,8 @@ vcpkg_triplet = "x64-windows"
 # pkgconf_exe  = "C:/vcpkg/installed/x64-windows/tools/pkgconf/pkgconf.exe"
 # cmake_exe    = "C:/Users/<you>/scoop/shims/cmake.exe"
 # ctest_exe    = "C:/Users/<you>/scoop/shims/ctest.exe"
-# SYCL toolchains installed by `sr setup` (intel-llvm is the default):
-#   llvm_root  = intel/llvm bundle root holding bin/clang++.exe (intel-llvm)
+# SYCL toolchains installed by `hub install` or `sr setup` (sushisycl is the default):
+#   llvm_root  = intel/llvm bundle root holding bin/clang++.exe (sushisycl, intel-llvm)
 #   acpp_exe   = AdaptiveCpp's acpp launcher (adaptivecpp)
 # llvm_root    = "C:/Users/<you>/AppData/Local/SushiRuntime/toolchains/llvm-sycl"
 # acpp_exe     = "C:/Users/<you>/AppData/Local/SushiRuntime/toolchains/adaptivecpp/bin/acpp.bat"

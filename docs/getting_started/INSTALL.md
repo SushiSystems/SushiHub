@@ -46,8 +46,8 @@ goes missing later, `hub install-cli <module…>` puts it back.
 An empty folder gets the basics: cmake, ninja, gtest, opencl and pkgconf. Compilers come with the
 library that needs them.
 
-- SushiRuntime needs a SYCL compiler. If you already have intel/llvm, AdaptiveCpp or oneAPI, it uses
-  that. If you have none, it installs intel/llvm.
+- SushiRuntime needs a SYCL compiler. `hub install` installs SushiSYCL, unless `toolchain` in
+  `.sushistack/workspace.toml` names intel/llvm, AdaptiveCpp or oneAPI.
 - The toolkit of your graphics cards comes along, on Windows and on Linux, and there is no option to
   pass. An NVIDIA card gets the newest CUDA that its driver and the compiler support, and an AMD card
   the newest ROCm that knows it; ROCm is about 5 GB to download and up to 13 GB on disk. An Intel card

@@ -207,11 +207,11 @@ A fragment this package ships is owned by the name in its filename. So `gui.deps
 names the desktop application's imgui, glfw3 and nlohmann-json, is owned by `gui` and
 `hub doctor` groups those three rows under it. The base fragment's entries are owned by `shared`.
 
-The toolchain selection is sushicore's rule (`sushicore.provision.selection`): for each
-capability a present module requires, nothing installs when the machine already holds a
-toolchain that provides it, and otherwise the first one the fragment declares installs. A workspace
-that names another member of the capability in `toolchain` gets that one. An empty workspace gets
-the base tools alone.
+The toolchain selection is sushicore's rule (`sushicore.provision.selection`): when a present
+module requires a SYCL toolchain, the one the setting `toolchain` names installs, `sushisycl` by
+default, and another toolchain on the machine does not stand in for it. One that is there already
+stays, except SushiSYCL, which is brought to the release sushicore pins. An empty workspace gets the
+base tools alone.
 When a module's own `setup` already fetched a library it pins, under `<sushicore home>/sources/`,
 `hub add` clones the module from that copy, without the network, points the clone's remote at the
 repository and fetches its history; offline, the clone holds only the copy's tag until
