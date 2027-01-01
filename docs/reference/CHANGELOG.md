@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2027-01-01 — deps: Raised `sushicore` to 0.34.0: a workspace that names no SYCL toolchain installs SushiSYCL, and `intel-llvm` stays available by name (`cli/pyproject.toml`).
 - 2026-12-31 — deps: Raised `sushicore` to 0.33.0, whose check reads `AGENTS.md` and looks for secrets (`cli/pyproject.toml`).
 - 2026-12-31 — hub: Fixed `hub bump` and `hub pin` for `sushicore`, which left the version CI installs behind, so each module failed its check (`cli/sushihub/services/core_pin.py`).
 - 2026-12-31 — hub: Fixed `hub bump`, which ran a check no repository has and so moved each module unchecked (`cli/sushihub/services/bump.py`).
