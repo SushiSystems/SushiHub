@@ -21,7 +21,7 @@ K_USER_AGENT = f"{DISTRIBUTION}/{__version__}"
 
 
 @final
-class HttpDownloader:
+class HTTPDownloader:
     """Streams a package's URL to a file through :func:`~sushihub.services.releases.download`.
 
     Args:

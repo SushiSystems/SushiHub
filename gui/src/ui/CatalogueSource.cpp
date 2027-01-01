@@ -33,7 +33,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 CatalogueSource::CatalogueSource(std::string hub_executable)

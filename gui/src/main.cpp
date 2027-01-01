@@ -83,12 +83,12 @@ int main()
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGui::GetIO().IniFilename = nullptr;
-    SushiHub::Gui::Theme::apply();
+    SushiHub::GUI::Theme::apply();
 
     ImGui_ImplGlfw_InitForOpenGL(window, true);
     ImGui_ImplOpenGL3_Init(GLSL_VERSION);
 
-    SushiHub::Gui::Shell shell;
+    SushiHub::GUI::Shell shell;
 
     while (glfwWindowShouldClose(window) == GLFW_FALSE)
     {

@@ -21,7 +21,7 @@ class WorkspaceNotFoundError(HubError):
     """Reports a command run outside any SushiStack workspace."""
 
 
-class GuiSourcesMissingError(HubError):
+class GUISourcesMissingError(HubError):
     """Reports a workspace that carries no desktop application sources."""
 
 

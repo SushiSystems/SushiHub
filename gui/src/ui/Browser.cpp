@@ -43,7 +43,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 #ifdef _WIN32

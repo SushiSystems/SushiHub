@@ -32,7 +32,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 void LineQueue::push(std::string line)

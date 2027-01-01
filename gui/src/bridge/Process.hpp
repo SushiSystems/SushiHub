@@ -39,7 +39,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 /** @brief Runs one child process and pushes each complete stdout line into a LineQueue. */

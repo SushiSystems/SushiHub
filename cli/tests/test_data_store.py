@@ -11,7 +11,7 @@ import hashlib
 import pytest
 
 from sushihub import __version__
-from sushihub.services.data import DataFetchError, DataStore, DataVerificationError, HttpDownloader
+from sushihub.services.data import DataFetchError, DataStore, DataVerificationError, HTTPDownloader
 
 from .support.data_server import package_of, serve
 
@@ -23,7 +23,7 @@ K_PATH = "/eph/ascp01950.440"
 
 def _store(tmp_path) -> DataStore:
     """Return a store under *tmp_path* that fetches over http."""
-    return DataStore(tmp_path / "data", HttpDownloader())
+    return DataStore(tmp_path / "data", HTTPDownloader())
 
 
 def test_ensure_downloads_into_the_store_under_the_digest_and_file_name(tmp_path):

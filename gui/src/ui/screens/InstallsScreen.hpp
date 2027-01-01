@@ -40,7 +40,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 /** @brief Draws one card for sushiengine and one for Sushi Hub itself, each with its actions. */

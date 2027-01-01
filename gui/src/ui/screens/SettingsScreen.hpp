@@ -39,7 +39,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 /** @brief Draws the account, the workspace, the alias and the dependencies, and what doctor found. */

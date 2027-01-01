@@ -32,7 +32,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 Workspace::Workspace(std::string hub_executable)

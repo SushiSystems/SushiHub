@@ -37,8 +37,8 @@
 namespace
 {
 
-using SushiHub::Gui::LineQueue;
-using SushiHub::Gui::Process;
+using SushiHub::GUI::LineQueue;
+using SushiHub::GUI::Process;
 
 /** @brief Returns the interpreter name this platform spawns Python under. */
 const char* python_executable()

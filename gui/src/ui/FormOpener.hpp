@@ -33,7 +33,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 /** @brief Accepts a screen's request to show the generated form of one command. */

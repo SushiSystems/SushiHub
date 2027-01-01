@@ -39,7 +39,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 /** @brief Runs one command through the bridge and folds its event lines into a RunState. */

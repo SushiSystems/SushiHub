@@ -18,7 +18,7 @@ from sushihub.services.identity import SushiAccount
 from sushihub.services.token_store import MemoryStore, Tokens
 
 
-class FakeIdState:
+class FakeIDState:
     """What the fake Sushi Account remembers between two requests."""
 
     def __init__(self) -> None:
@@ -45,7 +45,7 @@ class FakeIdState:
         self.resolved: list[dict] = []      # every /api/releases/resolve body
 
 
-def handler_for(state: FakeIdState):
+def handler_for(state: FakeIDState):
     """Build a request handler answering the six endpoints out of *state*."""
 
     class Handler(BaseHTTPRequestHandler):
@@ -169,9 +169,9 @@ def serve() -> Iterator[SimpleNamespace]:
     """Serve the endpoints from a thread on 127.0.0.1 and stop it afterwards.
 
     Yields:
-        The server's ``url`` and the :class:`FakeIdState` it answers out of.
+        The server's ``url`` and the :class:`FakeIDState` it answers out of.
     """
-    state = FakeIdState()
+    state = FakeIDState()
     server = ThreadingHTTPServer(("127.0.0.1", 0), handler_for(state))
     server.daemon_threads = True
     thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01},

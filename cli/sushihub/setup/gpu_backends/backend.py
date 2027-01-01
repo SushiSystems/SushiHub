@@ -9,7 +9,7 @@ to sushicore.
 from __future__ import annotations
 
 from sushicore.provision.gpu.backend import (  # noqa: F401
-    GpuBackendSpec,
+    GPUBackendSpec,
     NotProvided,
     PlatformLocator,
     ToolkitInstall,

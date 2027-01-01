@@ -38,7 +38,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 /** @brief Draws one row per module, its presence, its detail line and its one action. */

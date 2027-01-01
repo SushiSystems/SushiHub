@@ -19,7 +19,7 @@ from sushicore.profile import ModuleProfile
 from sushicore.stack_config import StackConfig
 
 from .config import packaged_defaults, workspace_file, workspace_root
-from .errors import GuiSourcesMissingError
+from .errors import GUISourcesMissingError
 
 #: The profile both the environment snapshot's cache key and the run target read.
 GUI_PROFILE = ModuleProfile(
@@ -48,12 +48,12 @@ def gui_root(workspace: Path | None = None) -> Path:
         The directory holding the application's CMakeLists.txt.
 
     Raises:
-        GuiSourcesMissingError: That directory carries no CMakeLists.txt, which is
+        GUISourcesMissingError: That directory carries no CMakeLists.txt, which is
             what a workspace made by `hub init` looks like.
     """
     root = (workspace or workspace_root()) / GUI_DIR
     if not (root / GUI_PROFILE.root_marker).is_file():
-        raise GuiSourcesMissingError(
+        raise GUISourcesMissingError(
             f"No {GUI_PROFILE.name} sources at {root}: the workspace carries no "
             f"{GUI_PROFILE.root_marker} there. A workspace made by `hub init` does not "
             f"carry it; `git clone {K_REPOSITORY_URL}` and run `hub gui` from that clone.")
@@ -61,7 +61,7 @@ def gui_root(workspace: Path | None = None) -> Path:
 
 
 @dataclass
-class GuiConfig(StackConfig):
+class GUIConfig(StackConfig):
     """Tool configuration for the desktop application's build.
 
     Inherits the host tool paths from :class:`sushicore.config_base.ToolConfig`
@@ -89,7 +89,7 @@ class GuiConfig(StackConfig):
         return self.expand(self.cxx) if self.cxx else ""
 
 
-def load_gui_config() -> GuiConfig:
+def load_gui_config() -> GUIConfig:
     """Load the layered configuration the application builds under.
 
     Precedence, low to high: the defaults this package ships, the workspace's
@@ -98,7 +98,7 @@ def load_gui_config() -> GuiConfig:
     root = workspace_root()
     with packaged_defaults() as defaults:
         return load_tool_config(
-            GuiConfig,
+            GUIConfig,
             [defaults, workspace_file(root)],
             platform.system().lower(),
             GUI_PROFILE.env_overrides(),

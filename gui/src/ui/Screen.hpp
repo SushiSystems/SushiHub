@@ -30,7 +30,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 /** @brief Draws one destination of the window and names itself for the rail. */

@@ -41,7 +41,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 /** @brief Draws one command's parameters as widgets and runs the command line they build. */

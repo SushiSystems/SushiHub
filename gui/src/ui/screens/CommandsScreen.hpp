@@ -44,7 +44,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 /** @brief Lists the catalogue's commands and opens each one's generated form beside the list. */

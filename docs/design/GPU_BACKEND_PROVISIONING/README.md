@@ -55,7 +55,7 @@ GPU toolkit selection, linked above.
 
 | File | Holds |
 | --- | --- |
-| `backend.py` | `ToolkitInstall`, the `ToolkitLocator` protocol and the frozen `GpuBackendSpec`: the maker, its locator, the adapter option and definitions, its Linux packages, the parts it adds to a toolchain and the variables of a build |
+| `backend.py` | `ToolkitInstall`, the `ToolkitLocator` protocol and the frozen `GPUBackendSpec`: the maker, its locator, the adapter option and definitions, its Linux packages, the parts it adds to a toolchain and the variables of a build |
 | `cuda.py`, `rocm.py`, `level_zero.py` | One spec each. Intel's display driver brings Level Zero on Windows, so that spec has a locator for Linux alone |
 | `registry.py` | `BACKENDS`, the ordered tuple of specs, and `Registry`, which finds the specs of a set of makers |
 | `compiler_identity.py` | Reads the intel/llvm commit of an installed toolchain |

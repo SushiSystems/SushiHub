@@ -35,7 +35,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 CommandRun::CommandRun(std::vector<std::string> ss_argv)

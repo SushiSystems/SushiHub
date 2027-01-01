@@ -39,7 +39,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 /** @brief Keeps one started CommandRun per screen and hands it to whoever draws that screen. */

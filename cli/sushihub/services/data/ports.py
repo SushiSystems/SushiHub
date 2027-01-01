@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Declares the two ports data packages reach the outside through.
 
-The network adapter is :class:`~.http_downloader.HttpDownloader`; the workspace adapter is
+The network adapter is :class:`~.http_downloader.HTTPDownloader`; the workspace adapter is
 :class:`~.workspace_source.WorkspaceDataSource`.
 """
 

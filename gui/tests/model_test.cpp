@@ -41,10 +41,10 @@
 namespace
 {
 
-using SushiHub::Gui::CommandRun;
-using SushiHub::Gui::LineQueue;
-using SushiHub::Gui::RunLog;
-using SushiHub::Gui::RunState;
+using SushiHub::GUI::CommandRun;
+using SushiHub::GUI::LineQueue;
+using SushiHub::GUI::RunLog;
+using SushiHub::GUI::RunState;
 
 /** @brief Pushes each of @p lines into @p queue in order. */
 void push_lines(LineQueue& queue, std::initializer_list<const char*> lines)

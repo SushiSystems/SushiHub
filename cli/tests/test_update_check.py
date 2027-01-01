@@ -15,7 +15,7 @@ from sushihub.services.identity import SushiAccount
 from sushihub.services.token_store import MemoryStore
 from sushihub.services.update_check import latest_release
 
-from .support.scripted_http import Reply, ScriptedHttp, signed_in_over
+from .support.scripted_http import Reply, ScriptedHTTP, signed_in_over
 
 pytestmark = pytest.mark.small
 
@@ -24,14 +24,14 @@ RELEASE = {"version": "1.4.2", "platform": "windows-x64", "url": "https://cdn.te
 
 
 def test_names_the_latest_release():
-    check = latest_release(signed_in_over(ScriptedHttp(Reply(200, RELEASE))),
+    check = latest_release(signed_in_over(ScriptedHTTP(Reply(200, RELEASE))),
                            "sushiengine", "windows-x64")
 
     assert (check.version, check.reason) == ("1.4.2", None)
 
 
 def test_asks_for_the_latest_release_without_a_version():
-    http = ScriptedHttp(Reply(200, RELEASE))
+    http = ScriptedHTTP(Reply(200, RELEASE))
 
     latest_release(signed_in_over(http), "sushiengine", "windows-x64")
 
@@ -48,7 +48,7 @@ def test_gives_the_reason_when_nobody_issigned_in_over():
 
 
 def test_gives_the_reason_when_the_account_holds_no_licence():
-    http = ScriptedHttp(Reply(403, {"error": "no_licence"}))
+    http = ScriptedHTTP(Reply(403, {"error": "no_licence"}))
 
     check = latest_release(signed_in_over(http), "sushiengine", "windows-x64")
 
@@ -57,7 +57,7 @@ def test_gives_the_reason_when_the_account_holds_no_licence():
 
 
 def test_gives_the_reason_when_an_unknown_product_is_asked_for():
-    http = ScriptedHttp(Reply(404, {"error": "unknown_product"}))
+    http = ScriptedHTTP(Reply(404, {"error": "unknown_product"}))
 
     check = latest_release(signed_in_over(http), "sushiunknown", "windows-x64")
 

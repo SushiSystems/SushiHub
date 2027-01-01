@@ -33,7 +33,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 /** @brief Draws one entry per destination and reports which one the user picked. */

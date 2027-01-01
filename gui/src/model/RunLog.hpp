@@ -34,7 +34,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 /** @brief Points at the run the strip reports, without owning it. */

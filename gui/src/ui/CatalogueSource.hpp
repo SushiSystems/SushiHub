@@ -37,7 +37,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 /** @brief Runs `hub --describe` once and hands back the catalogue it prints. */

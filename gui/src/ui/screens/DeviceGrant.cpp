@@ -35,7 +35,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 namespace

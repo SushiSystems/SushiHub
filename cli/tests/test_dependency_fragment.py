@@ -17,7 +17,7 @@ import pytest
 
 from sushihub.setup.dependency_source import (
     SHARED_OWNER,
-    TomlDependencySource,
+    TOMLDependencySource,
     packaged_manifests,
 )
 
@@ -27,11 +27,11 @@ K_SHIPPED = sorted(path.name for path in files("sushihub").joinpath("manifests")
                    if path.name.endswith(".deps.toml"))
 
 
-def _source(tmp_path, text: str, owner: str) -> TomlDependencySource:
+def _source(tmp_path, text: str, owner: str) -> TOMLDependencySource:
     """Write *text* as a fragment owned by *owner* and return the source that reads it."""
     path = tmp_path / "sushistack.deps.toml"
     path.write_text(text, encoding="utf-8")
-    return TomlDependencySource([(path, owner)])
+    return TOMLDependencySource([(path, owner)])
 
 
 def test_every_dependency_carries_the_module_that_declared_it(tmp_path):
@@ -76,6 +76,6 @@ def test_a_dependency_that_names_no_owner_belongs_to_the_shared_set(tmp_path):
 def test_the_fragments_this_package_ships_all_read(fragment):
     """A shipped fragment that stopped parsing would break every install."""
     with packaged_manifests() as directory:
-        deps = TomlDependencySource([(directory / fragment, fragment)]).all()
+        deps = TOMLDependencySource([(directory / fragment, fragment)]).all()
 
     assert deps, f"{fragment} declared nothing"

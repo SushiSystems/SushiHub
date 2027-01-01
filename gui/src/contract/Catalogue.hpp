@@ -39,7 +39,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 /** @brief Names the six value kinds a parameter can take. */

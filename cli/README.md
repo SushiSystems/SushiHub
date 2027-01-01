@@ -533,9 +533,9 @@ nothing.
 ### `sushihub/services/data/`
 
 One file per responsibility, behind two ports in `ports.py`: `Downloader`, whose adapter is
-`HttpDownloader`, and `DataSource`, whose adapter is `WorkspaceDataSource`. `fragment_reader.py`
+`HTTPDownloader`, and `DataSource`, whose adapter is `WorkspaceDataSource`. `fragment_reader.py`
 reads the tables itself because sushicore's fragment reader takes `[data]` for a dependency called
-`data`; `TomlDependencySource.all` in `setup/dependency_source.py` drops that entry. `DataStore`
+`data`; `TOMLDependencySource.all` in `setup/dependency_source.py` drops that entry. `DataStore`
 owns `dependencies/data` and the verified download, `DataPlacer` owns the destination and the copy,
 `DataInstaller` runs them in order for each package, and `DataReport` makes the `hub doctor` rows.
 `setup/data_step.py` is the pipeline step; `factory.build_pipeline(data=False)` leaves it out. The

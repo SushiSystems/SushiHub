@@ -38,7 +38,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 /** @brief Carries one message and the severity the command gave it. */

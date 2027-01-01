@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 
 from sushihub.services.data import DataFragmentError, read_data_packages
-from sushihub.setup.dependency_source import TomlDependencySource
+from sushihub.setup.dependency_source import TOMLDependencySource
 
 pytestmark = pytest.mark.medium
 
@@ -90,5 +90,5 @@ def test_read_data_packages_refuses_a_data_key_that_is_not_a_table(tmp_path):
 
 def test_dependency_source_does_not_list_the_data_table_as_a_dependency(tmp_path):
     fragment = _write(tmp_path, K_TABLE + '\n[cmake]\ndescription = "cmake"\nlinux_apt = ["cmake"]\n')
-    names = [dep.name for dep in TomlDependencySource([(fragment, "astro")]).all()]
+    names = [dep.name for dep in TOMLDependencySource([(fragment, "astro")]).all()]
     assert names == ["cmake"]

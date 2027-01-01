@@ -33,7 +33,7 @@ class Reply:
         return self._payload
 
 
-class ScriptedHttp:
+class ScriptedHTTP:
     """The http seam of a client: answers from a script and keeps every request it saw."""
 
     def __init__(self, *replies: Reply) -> None:

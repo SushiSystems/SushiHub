@@ -44,7 +44,7 @@ extern char** environ;
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 namespace

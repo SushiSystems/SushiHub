@@ -50,7 +50,7 @@ from sushihub.services.token_store import (
 )
 
 from .support.fake_account_server import signed_in
-from .support.scripted_http import Reply, ScriptedHttp, signed_in_over
+from .support.scripted_http import Reply, ScriptedHTTP, signed_in_over
 
 
 def _workspace_with_identity(tmp_path, url: str):
@@ -320,7 +320,7 @@ def test_a_terminal_grant_error_ends_the_login(fake_id, grant_error, ending):
 @pytest.mark.small
 def test_access_token_is_returned_untouched_while_it_lives(now):
     """A token that outlives the margin is returned and no request is made."""
-    http = ScriptedHttp()
+    http = ScriptedHTTP()
     store = MemoryStore(Tokens("access-1", "refresh-1", 1000.0))
     assert SushiAccount("http://account.invalid", store, http=http,
                         now=lambda: now).access_token() == "access-1"
@@ -331,7 +331,7 @@ def test_access_token_is_returned_untouched_while_it_lives(now):
 @pytest.mark.small
 def test_access_token_refreshes_inside_the_thirty_second_margin(now):
     """From exactly 30 s before expiry the token is refreshed and the new one stored."""
-    http = ScriptedHttp(Reply(200, {"access_token": "access-2", "expires_in": 3600}))
+    http = ScriptedHTTP(Reply(200, {"access_token": "access-2", "expires_in": 3600}))
     store = MemoryStore(Tokens("access-1", "refresh-1", 1000.0))
     client = SushiAccount("http://account.invalid", store, http=http, now=lambda: now)
     assert client.access_token() == "access-2"
@@ -342,7 +342,7 @@ def test_access_token_refreshes_inside_the_thirty_second_margin(now):
 @pytest.mark.small
 def test_a_refused_refresh_clears_the_store():
     """A refresh token the server rejects ends the session."""
-    http = ScriptedHttp(Reply(401, {"error": "invalid_grant"}))
+    http = ScriptedHTTP(Reply(401, {"error": "invalid_grant"}))
     store = MemoryStore(Tokens("access-1", "", 1000.0))
     client = SushiAccount("http://account.invalid", store, http=http, now=lambda: 980.0)
     assert client.access_token() is None
@@ -352,7 +352,7 @@ def test_a_refused_refresh_clears_the_store():
 @pytest.mark.small
 def test_me_is_none_with_an_empty_store():
     """Nobody signed in gives no account and sends no request."""
-    http = ScriptedHttp()
+    http = ScriptedHTTP()
     assert SushiAccount("http://account.invalid", MemoryStore(), http=http).me() is None
     assert http.requests == []
 
@@ -426,7 +426,7 @@ def test_resolve_release_reports_an_unknown_product(fake_id):
 @pytest.mark.small
 def test_a_licence_token_without_a_session_is_refused_before_the_request():
     """No session raises before any request leaves."""
-    http = ScriptedHttp()
+    http = ScriptedHTTP()
     with pytest.raises(SushiAccountError):
         SushiAccount("http://account.invalid", MemoryStore(), http=http).licence_token(
             "sushiengine")

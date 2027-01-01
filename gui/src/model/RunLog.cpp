@@ -32,7 +32,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 void RunLog::adopt(CommandRun& run, std::string label)

@@ -40,14 +40,14 @@
 namespace
 {
 
-using SushiHub::Gui::Catalogue;
-using SushiHub::Gui::Command;
-using SushiHub::Gui::Parameter;
-using SushiHub::Gui::ParameterType;
-using SushiHub::Gui::ParseError;
-using SushiHub::Gui::parse_catalogue;
-using SushiHub::Gui::parse_parameter_type;
-using SushiHub::GuiTests::fixture_text;
+using SushiHub::GUI::Catalogue;
+using SushiHub::GUI::Command;
+using SushiHub::GUI::Parameter;
+using SushiHub::GUI::ParameterType;
+using SushiHub::GUI::ParseError;
+using SushiHub::GUI::parse_catalogue;
+using SushiHub::GUI::parse_parameter_type;
+using SushiHub::GUITests::fixture_text;
 
 /** @brief Holds the command with one required multiple argument and one boolean option. */
 const char* const ADD_COMMAND = R"json({"name": "add", "help": "Clone modules.", "params": [

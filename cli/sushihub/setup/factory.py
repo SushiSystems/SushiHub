@@ -35,11 +35,11 @@ from ..services.data import (
     DataSource,
     DataStore,
     Downloader,
-    HttpDownloader,
+    HTTPDownloader,
     WorkspaceDataSource,
 )
 from .data_step import DataStep
-from .dependency_source import IDependencySource, TomlDependencySource
+from .dependency_source import IDependencySource, TOMLDependencySource
 from .package_managers import (
     AptManager,
     DirectDownloadWindowsManager,
@@ -125,7 +125,7 @@ def build_pipeline(
     ``source``/``managers``/``data_source``/``downloader`` can be injected for tests.
     """
     cfg = cfg or load_config()
-    source = source or TomlDependencySource()
+    source = source or TOMLDependencySource()
     managers = managers if managers is not None else _managers_for(cfg)
 
 
@@ -144,7 +144,7 @@ def build_pipeline(
     if only == "provision":
         ordered = list(all_steps.values())
         if data:
-            store = DataStore(provision_home.root(home=K_HOME) / K_DATA_STORE, downloader or HttpDownloader())
+            store = DataStore(provision_home.root(home=K_HOME) / K_DATA_STORE, downloader or HTTPDownloader())
             ordered.append(DataStep(data_source, DataInstaller(store, placer, console),
                                     placer, console))
     elif only in all_steps:
@@ -172,7 +172,7 @@ def build_uninstall_pipeline(
 ) -> tuple[InstallPipeline, InstallContext]:
     """Build a single-step pipeline that removes what the installer placed."""
     cfg = cfg or load_config()
-    source = source or TomlDependencySource()
+    source = source or TOMLDependencySource()
     managers = managers if managers is not None else _managers_for(cfg)
 
     step = UninstallStep(source, managers, WorkspaceSink(workspace_root()), console=console,

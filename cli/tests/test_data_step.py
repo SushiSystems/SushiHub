@@ -15,7 +15,7 @@ from sushihub.services.data import (
     DataInstaller,
     DataPlacer,
     DataStore,
-    HttpDownloader,
+    HTTPDownloader,
     WorkspaceDataSource,
 )
 from sushihub.setup import InstallContext, StepResult
@@ -43,7 +43,7 @@ destination = "assets/egm2008.gz"
 def _step(tmp_path, out, *packages) -> DataStep:
     """Return a data step over *packages* with its store under *tmp_path*."""
     placer = DataPlacer()
-    installer = DataInstaller(DataStore(tmp_path / "data", HttpDownloader()), placer, out)
+    installer = DataInstaller(DataStore(tmp_path / "data", HTTPDownloader()), placer, out)
     return DataStep(ListedPackages(*packages), installer, placer, out)
 
 
@@ -107,7 +107,7 @@ def test_step_records_a_warning_when_an_optional_package_fails(tmp_path, out, fa
 
 def test_step_fails_when_a_fragment_declares_a_table_wrongly(tmp_path, out, fake_cfg):
     placer = DataPlacer()
-    installer = DataInstaller(DataStore(tmp_path / "data", HttpDownloader()), placer, out)
+    installer = DataInstaller(DataStore(tmp_path / "data", HTTPDownloader()), placer, out)
     step = DataStep(RefusedFragment(DataFragmentError("fragment: [data.x] has no 'url'")),
                     installer, placer, out)
     assert step.run(InstallContext(cfg=fake_cfg)) is StepResult.FAILED

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from sushihub.services.data import DataInstaller, DataPlacer, DataStore, HttpDownloader
+from sushihub.services.data import DataInstaller, DataPlacer, DataStore, HTTPDownloader
 
 from .support.data_server import package_of, serve
 
@@ -20,7 +20,7 @@ K_PATH = "/eph/ascp01950.440"
 
 def _installer(tmp_path, out) -> DataInstaller:
     """Return an installer whose store is under *tmp_path* and whose output goes to *out*."""
-    return DataInstaller(DataStore(tmp_path / "data", HttpDownloader()), DataPlacer(), out)
+    return DataInstaller(DataStore(tmp_path / "data", HTTPDownloader()), DataPlacer(), out)
 
 
 def test_install_downloads_then_places_the_file_at_the_destination(tmp_path, out):

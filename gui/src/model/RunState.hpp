@@ -35,7 +35,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 /** @brief Holds one command run's events, both in order and projected by kind. */

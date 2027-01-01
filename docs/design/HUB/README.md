@@ -104,7 +104,7 @@ sushistack/
   docs/
 ```
 
-`sushicore` gains two things and nothing else: a `JsonRenderer` implementing the existing
+`sushicore` gains two things and nothing else: a `JSONRenderer` implementing the existing
 `Renderer` protocol (`sushicore/sushicore/renderer.py` already names this as the intended
 extension), and the binary-root marker in `ModuleProfile`. Neither names a module.
 
@@ -173,7 +173,7 @@ index and count, and a fraction when known), `table` (columns and rows, for `sta
 `license`) and `result` (the command's exit status and a structured payload). Prompts
 become a `prompt` event and a line read from stdin; `--yes` answers them as today.
 
-`JsonRenderer` produces the events. It is the third `Renderer`, chosen when `--json` is on the
+`JSONRenderer` produces the events. It is the third `Renderer`, chosen when `--json` is on the
 command line, and the reason the change to `sushicore` is small: the CLI code keeps calling
 `console.info(...)`; only the renderer differs.
 
@@ -247,7 +247,7 @@ same thing run in parallel.
 | Id | Phase | State |
 | --- | --- | --- |
 | 1 | Documentation skeleton; this document. Waits on nothing. | verified |
-| 2 | `cli/` → `sushihub/cli/`; the contract schema; `JsonRenderer`; `hub --describe`; `--json` on every existing command. Waits on 1. | verified |
+| 2 | `cli/` → `sushihub/cli/`; the contract schema; `JSONRenderer`; `hub --describe`; `--json` on every existing command. Waits on 1. | verified |
 | 3 | Dependencies follow the modules (see "Two people, one download"); `hub doctor` reports by owner in dependency order; install scripts stop provisioning before a module exists. Waits on 1. | verified |
 | 4 | The `binary` form; the marker in `ModuleProfile`; `hub login`, `hub logout`, `hub whoami` against a fake Sushi ID. Waits on 2. | verified |
 | 5 | Sushi ID endpoints, in sushiweb. Waits on none here. | built |

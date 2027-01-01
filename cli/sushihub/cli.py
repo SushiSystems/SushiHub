@@ -352,12 +352,12 @@ def install(
     selection = None
     if customize:
         from .services import customize as customize_svc
-        from .setup.dependency_source import TomlDependencySource
+        from .setup.dependency_source import TOMLDependencySource
         from .config import load_config
         from .setup.factory import derived_selection
         if customize_svc.choose_devices(_device_chooser) != 0:
             _finish(1)
-        defaults = derived_selection(TomlDependencySource(), load_config())
+        defaults = derived_selection(TOMLDependencySource(), load_config())
         selection = customize_svc.choose_components(defaults)
         if selection is None:
             _finish(1)

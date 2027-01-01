@@ -22,7 +22,7 @@ from sushicore.provision.fragments import (  # noqa: F401
     Dependency,
     IDependencySource,
     SHARED_OWNER,
-    TomlDependencySource as _CoreSource,
+    TOMLDependencySource as _CoreSource,
 )
 
 from .. import console as hub_console
@@ -113,7 +113,7 @@ def manifest_paths() -> list[Path]:
     return [p for p, _ in manifest_sources()]
 
 
-class TomlDependencySource(_CoreSource):
+class TOMLDependencySource(_CoreSource):
     """Hub's source: the core source fed the workspace-wide manifest list."""
 
     def __init__(self, sources: list[tuple[Path, str]] | None = None, *,

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2027-01-01 — hub: Fixed `hub`, which did not start with the class names of the `sushicore` after 0.34.0, such as the one that reads the dependencies; it needs that release (`setup/dependency_source.py`).
+- 2027-01-01 — hub: Renamed the names that spelled an acronym as a word, such as `HTTPDownloader` and the namespace of the desktop application (`cli/`, `gui/`).
 - 2027-01-01 — deps: Raised `sushicore` to 0.34.0: a workspace that names no SYCL toolchain installs SushiSYCL, and `intel-llvm` stays available by name (`cli/pyproject.toml`).
 - 2026-12-31 — deps: Raised `sushicore` to 0.33.0, whose check reads `AGENTS.md` and looks for secrets (`cli/pyproject.toml`).
 - 2026-12-31 — hub: Fixed `hub bump` and `hub pin` for `sushicore`, which left the version CI installs behind, so each module failed its check (`cli/sushihub/services/core_pin.py`).

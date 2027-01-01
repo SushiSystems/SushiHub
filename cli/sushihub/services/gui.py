@@ -21,7 +21,7 @@ from sushicore.discovery import ExecutableIndex
 from sushicore.proc import Runner
 
 from .. import console
-from ..gui_config import GUI_PROFILE, GuiConfig, gui_root, load_gui_config
+from ..gui_config import GUI_PROFILE, GUIConfig, gui_root, load_gui_config
 from ..gui_env import load_gui_build_env
 
 
@@ -55,7 +55,7 @@ def _build_dir(root: Path) -> Path:
     return root / "build" / "hub"
 
 
-def _configure_args(cfg: GuiConfig, root: Path, build_dir: Path, build_type: str,
+def _configure_args(cfg: GUIConfig, root: Path, build_dir: Path, build_type: str,
                     defines: Sequence[str] | None = None) -> list[str]:
     """Assemble the configure command line for the application.
 

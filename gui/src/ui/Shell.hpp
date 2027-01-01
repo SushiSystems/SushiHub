@@ -45,7 +45,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 /** @brief Returns the commands a hand-drawn screen already covers, so no form repeats them. */

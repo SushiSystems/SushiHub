@@ -34,7 +34,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 /** @brief Carries complete lines from the thread that reads a pipe to the thread that drains it. */

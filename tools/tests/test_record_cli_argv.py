@@ -51,7 +51,7 @@ def _installed_stubs():
         Path.write_bytes = real_write_bytes
 
 
-class RecordCliArgvTest(unittest.TestCase):
+class RecordCLIArgvTest(unittest.TestCase):
     K_TEST_SIZE = "small"
 
     def _scratch(self):

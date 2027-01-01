@@ -35,7 +35,7 @@
 
 namespace SushiHub
 {
-namespace GuiTests
+namespace GUITests
 {
 
 /** @brief Returns the whole text of @p relative_path under the fixture directory. */

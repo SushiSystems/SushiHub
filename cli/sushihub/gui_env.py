@@ -15,12 +15,12 @@ from pathlib import Path
 from sushicore.build_env import StackBuildEnv
 
 from . import console
-from .gui_config import GUI_PROFILE, GuiConfig, gui_root
+from .gui_config import GUI_PROFILE, GUIConfig, gui_root
 
 _ENV = StackBuildEnv(profile=GUI_PROFILE, console=console, find_root=gui_root)
 
 
-def load_gui_build_env(cfg: GuiConfig, build_dir: Path) -> dict[str, str]:
+def load_gui_build_env(cfg: GUIConfig, build_dir: Path) -> dict[str, str]:
     """Return the environment for the application's subprocesses.
 
     Args:

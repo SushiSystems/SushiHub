@@ -15,7 +15,7 @@ from .errors import (
 )
 from .file_state import FileState, inspect_file
 from .fragment_reader import read_data_packages
-from .http_downloader import HttpDownloader
+from .http_downloader import HTTPDownloader
 from .installer import DataInstaller, PackageResult
 from .package import K_DATA_TABLE, DataPackage
 from .placement import DataPlacer
@@ -38,7 +38,7 @@ __all__ = [
     "DataVerificationError",
     "Downloader",
     "FileState",
-    "HttpDownloader",
+    "HTTPDownloader",
     "K_DATA_TABLE",
     "PackageResult",
     "WorkspaceDataSource",

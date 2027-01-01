@@ -32,7 +32,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 /** @brief Draws the application's identity, the open workspace and the signed-in account. */

@@ -39,14 +39,14 @@
 namespace
 {
 
-using SushiHub::Gui::Event;
-using SushiHub::Gui::ParseError;
-using SushiHub::Gui::ProgressEvent;
-using SushiHub::Gui::PromptEvent;
-using SushiHub::Gui::ResultEvent;
-using SushiHub::Gui::TableEvent;
-using SushiHub::Gui::parse_event;
-using SushiHub::GuiTests::fixture_lines;
+using SushiHub::GUI::Event;
+using SushiHub::GUI::ParseError;
+using SushiHub::GUI::ProgressEvent;
+using SushiHub::GUI::PromptEvent;
+using SushiHub::GUI::ResultEvent;
+using SushiHub::GUI::TableEvent;
+using SushiHub::GUI::parse_event;
+using SushiHub::GUITests::fixture_lines;
 
 /** @brief Parses @p line and fails the test with the reason when it is not an event. */
 Event parsed(const std::string& line)
@@ -55,7 +55,7 @@ Event parsed(const std::string& line)
     if (std::holds_alternative<ParseError>(outcome))
     {
         ADD_FAILURE() << std::get<ParseError>(outcome).reason << " in: " << line;
-        return Event(SushiHub::Gui::LineEvent{});
+        return Event(SushiHub::GUI::LineEvent{});
     }
     return std::get<Event>(outcome);
 }

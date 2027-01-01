@@ -41,13 +41,13 @@
 namespace
 {
 
-using SushiHub::Gui::Event;
-using SushiHub::Gui::ParseError;
-using SushiHub::Gui::ResultEvent;
-using SushiHub::Gui::parse_event;
-using SushiHub::GuiTests::fixture_lines;
+using SushiHub::GUI::Event;
+using SushiHub::GUI::ParseError;
+using SushiHub::GUI::ResultEvent;
+using SushiHub::GUI::parse_event;
+using SushiHub::GUITests::fixture_lines;
 
-namespace InstallFacts = SushiHub::Gui::InstallFacts;
+namespace InstallFacts = SushiHub::GUI::InstallFacts;
 
 /** @brief Returns the payload of the recorded status run's result event. */
 nlohmann::json recorded_status_payload()

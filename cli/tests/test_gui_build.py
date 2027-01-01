@@ -16,8 +16,8 @@ import pytest
 from sushicore.errors import SushiCoreError
 
 from sushihub.config import WORKSPACE_MARKER
-from sushihub.errors import GuiSourcesMissingError
-from sushihub.gui_config import K_REPOSITORY_URL, GuiConfig, gui_root
+from sushihub.errors import GUISourcesMissingError
+from sushihub.gui_config import K_REPOSITORY_URL, GUIConfig, gui_root
 
 pytestmark = pytest.mark.medium
 
@@ -44,7 +44,7 @@ def test_gui_root_defaults_to_the_workspace_the_environment_names(workspace):
 def test_gui_root_refuses_a_workspace_without_the_application_sources(workspace):
     """A missing CMakeLists.txt raises the hub error, which the entry point reports."""
     (workspace / "gui" / "CMakeLists.txt").unlink()
-    with pytest.raises(GuiSourcesMissingError) as caught:
+    with pytest.raises(GUISourcesMissingError) as caught:
         gui_root(workspace)
     assert isinstance(caught.value, SushiCoreError)
 
@@ -52,7 +52,7 @@ def test_gui_root_refuses_a_workspace_without_the_application_sources(workspace)
 def test_the_missing_sources_hint_names_the_clone_and_not_an_update(workspace):
     """The hint sends the person to `git clone`, never to `hub update`."""
     (workspace / "gui" / "CMakeLists.txt").unlink()
-    with pytest.raises(GuiSourcesMissingError) as caught:
+    with pytest.raises(GUISourcesMissingError) as caught:
         gui_root(workspace)
     assert "git clone" in str(caught.value) and "hub update" not in str(caught.value)
 
@@ -60,7 +60,7 @@ def test_the_missing_sources_hint_names_the_clone_and_not_an_update(workspace):
 def test_the_missing_sources_hint_names_the_repository_only_by_its_clone_url(workspace):
     """The hint carries the clone URL and no second repository name beside it."""
     (workspace / "gui" / "CMakeLists.txt").unlink()
-    with pytest.raises(GuiSourcesMissingError) as caught:
+    with pytest.raises(GUISourcesMissingError) as caught:
         gui_root(workspace)
     assert K_REPOSITORY_URL in str(caught.value)
     assert "repository" not in str(caught.value)
@@ -68,12 +68,12 @@ def test_the_missing_sources_hint_names_the_repository_only_by_its_clone_url(wor
 
 @pytest.mark.small
 def test_the_compiler_is_left_to_cmake_when_none_is_configured():
-    assert GuiConfig(platform="windows").resolved_compiler(Path("unused")) == ""
+    assert GUIConfig(platform="windows").resolved_compiler(Path("unused")) == ""
 
 
 @pytest.mark.small
 def test_an_explicit_compiler_still_wins():
-    cfg = GuiConfig(platform="windows", cxx="C:/tools/clang++.exe")
+    cfg = GUIConfig(platform="windows", cxx="C:/tools/clang++.exe")
     assert cfg.resolved_compiler(Path("unused")) == "C:/tools/clang++.exe"
 
 

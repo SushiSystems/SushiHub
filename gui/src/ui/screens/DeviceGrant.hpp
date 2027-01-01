@@ -34,7 +34,7 @@
 
 namespace SushiHub
 {
-namespace Gui
+namespace GUI
 {
 
 /** @brief Holds one sign-in in flight: the code a person types and the page to type it on. */
