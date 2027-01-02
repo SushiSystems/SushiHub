@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2027-01-02 — deps: Raised `sushicore` to 0.35.0, which matches the acronym-capitalised class names (`cli/pyproject.toml`, `.github/constraints.txt`).
+- 2027-01-02 — docs: Retired the architecture and agent documentation folders and unlinked their references (`docs/README.md`, `docs/publish.toml`).
 - 2027-01-01 — hub: Fixed `hub`, which did not start with the class names of the `sushicore` after 0.34.0, such as the one that reads the dependencies; it needs that release (`setup/dependency_source.py`).
 - 2027-01-01 — hub: Renamed the names that spelled an acronym as a word, such as `HTTPDownloader` and the namespace of the desktop application (`cli/`, `gui/`).
 - 2027-01-01 — deps: Raised `sushicore` to 0.34.0: a workspace that names no SYCL toolchain installs SushiSYCL, and `intel-llvm` stays available by name (`cli/pyproject.toml`).
