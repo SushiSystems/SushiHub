@@ -7,7 +7,7 @@ against it and tested against a fake server that implements it
 (`cli/tests/test_identity.py`), and sushiweb builds the real one to the same shapes.
 
 The design behind it is `docs/design/HUB/README.md`, "Sign-in and licence", and sushiweb's own
-`docs/agent/specs/2026-09-05-device-grant-and-releases-design.md`, sections 5 and 6.
+the device grant and releases design spec in the version history, sections 5 and 6.
 
 ## The endpoints
 

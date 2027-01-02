@@ -55,13 +55,6 @@ count = 1
 backlog = "B-60"
 
 [[finding]]
-checker = "documentation/check_docs_truth.py"
-rule = "rule_named_symbols"
-path = "docs/architecture/WORKSPACE.md"
-count = 1
-backlog = "B-60"
-
-[[finding]]
 checker = "documentation/check_module_install.py"
 rule = "rule_elements"
 path = "cli/sushistack.deps.toml"

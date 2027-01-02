@@ -124,7 +124,7 @@ and shown by `hub status`:
 | `binary` | `hub add`, a release downloaded and unpacked | asks Sushi ID for a newer release, downloads it | the consumer subset |
 
 A binary install lives at the same path a clone would (`<workspace>/sushiengine`), so every
-sibling-resolution rule (`docs/architecture/WORKSPACE.md`) holds unchanged. Its root carries the
+sibling-resolution rule (the workspace document in the version history) holds unchanged. Its root carries the
 marker file and a manifest the release ships: product, version, platform, the bundled
 sushiruntime and sushiblas versions, the digest of every file, and the signature `hub` verified
 before it placed the install.

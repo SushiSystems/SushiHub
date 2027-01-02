@@ -10,7 +10,7 @@ Words this repository's documents use in a specific sense.
 | Hub | `hub` as the workspace's one experience: the terminal command and the desktop application that gives each of its commands a screen. One program with two faces, designed in `docs/design/HUB/README.md` |
 | Desktop application | The Dear ImGui program under `gui/`, which spawns `hub --json` and draws the events it reads |
 | Component | One of the three folders of this repository that carry code or schemas: `cli/`, `gui/`, `contract/` |
-| Workspace | A directory with the `.sushistack` marker directory at its root, module checkouts directly under it and one `dependencies/` tree beside them. See `docs/architecture/WORKSPACE.md` |
+| Workspace | A directory with the `.sushistack` marker directory at its root, module checkouts directly under it and one `dependencies/` tree beside them. See the workspace document in the version history |
 | Marker | The `.sushistack` directory `hub init` writes. It holds `workspace.toml`, and every `hub` and module CLI walks up to it |
 | Module | A buildable repository `hub` brings into a workspace. The catalog names nine: sushilog, sushiprofiler, sushisycl, sushiruntime, sushiblas, sushiai, sushiengine, sushitrack, sushidsp. `sushicore` is not a module: it is never built and installs from PyPI |
 | Module CLI | A module's own command: `sl`, `sp`, `sy`, `sr`, `sb`, `sa`, `se`, `st`, `sd`. It builds, tests and runs the module, and provisions it through `setup` and `doctor` |
@@ -27,7 +27,7 @@ Words this repository's documents use in a specific sense.
 | JSON contract | The shape of what `hub` prints under `--json`, one event per line, and of what `hub --describe` prints. Three schemas under `contract/` fix it for both sides |
 | Catalogue | What `hub --describe` prints: every subcommand with its arguments and options. The desktop application generates a form from it |
 | Wave | One step of a programme in `docs/backlog/README.md`, naming what it waits on |
-| Work folder | `docs/agent/<YYYY_MM_DD>_<WORK_NAME>/`, the files of a piece of work opened before the folder closed to new work |
+| Work folder | Retired folder of a piece of work, moved into the untracked archive behind a `docs-agent-<date>` tag |
 
 ## Design topics
 

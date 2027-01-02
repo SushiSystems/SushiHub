@@ -33,11 +33,11 @@ sr build
 
 ## How do the Sushi modules relate to each other?
 
-Each module has its own repository and command, such as `sr` for `sushiruntime`, to build, test and run it. Modules can depend on one another: `sushiblas` uses `sushiruntime`, and `sushiai` uses both. `sushicore` is not a module. It is the Python engine under `hub` and the module commands, installed from PyPI. [The workspace](../architecture/WORKSPACE.md) explains how modules find each other.
+Each module has its own repository and command, such as `sr` for `sushiruntime`, to build, test and run it. Modules can depend on one another: `sushiblas` uses `sushiruntime`, and `sushiai` uses both. `sushicore` is not a module. It is the Python engine under `hub` and the module commands, installed from PyPI. The workspace explains how modules find each other.
 
 ## What is a workspace, and what goes into it?
 
-A workspace is any directory marked by `hub init`; an empty folder will do. Module checkouts sit directly under it and share one `dependencies/` directory for compilers, libraries and build tools. `hub install` fills it according to the modules present. `hub install --dry-run` shows the plan first. See [The workspace](../architecture/WORKSPACE.md) and [the `hub` README](../../cli/README.md), which describes every command and file.
+A workspace is any directory marked by `hub init`; an empty folder will do. Module checkouts sit directly under it and share one `dependencies/` directory for compilers, libraries and build tools. `hub install` fills it according to the modules present. `hub install --dry-run` shows the plan first. See The workspace and [the `hub` README](../../cli/README.md), which describes every command and file.
 
 ## Can I use a checkout or project I already have?
 

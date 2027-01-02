@@ -5,7 +5,7 @@
 """Moves one Sushi library to a tag in every module that takes it, lowest tier first.
 
 Each module is checked after its move; nothing is committed. The rule is decision D5 of
-docs/agent/2026_11_16_DEPENDENCY_SYNC/PLAN.md in SushiSkills.
+the dependency sync plan in the version history in SushiSkills.
 """
 
 from __future__ import annotations

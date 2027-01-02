@@ -11,8 +11,8 @@ documentation.
 
 What a piece of work will build and why goes into its topic under `docs/design/` from the first
 draft. Its plan stays in the session's scratch folder; it states its goal, the files each task
-touches and the check that closes it, and may not contradict the design. No folder is opened under
-`docs/agent/`; one still open moves its design into the topic when its work closes, and is deleted.
+touches and the check that closes it, and may not contradict the design. Architecture and work
+folders are retired and not used.
 
 Live intent is in `docs/design/`, one document per topic, mapped in `docs/design/README.md`.
 The backlog is read and changed with `hub backlog`; the files under `docs/backlog/` are its
